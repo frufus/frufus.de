@@ -12,9 +12,56 @@
 @import '@frufus/design-system/registers.css';
 
 /*
- * Project-level tokens belong here, below the imports, and may only ADD names.
- * Redefining an --fds-* value is drift, not theming.
+ * Project tokens. These may only ADD names — redefining an --fds-* value is a
+ * fork of the design system wearing a theme's clothes, and check-conventions
+ * fails on it.
  */
+:root {
+  /*
+   * The hero step, above the system's ramp.
+   *
+   * --fds-text-display tops out at 40px, which is a UI scale rather than a
+   * poster one. A page whose whole content is a name and one sentence needs a
+   * step above it. The phone falls back to the system's own display step:
+   * at 342px of text width, 56px is not presence, it is a line break.
+   */
+  --site-text-hero: var(--fds-text-display);
+  --site-leading-hero: var(--fds-leading-display);
+
+  /*
+   * The blend source ramp.
+   *
+   * Under mix-blend-mode: difference a glyph renders as 1 - backdrop, so every
+   * white is equally loud and the design system's ink ramp means nothing here:
+   * it is built for colour ON a surface, not colour AGAINST one. Hierarchy comes
+   * from how far each source is from white — a greyer source inverts less.
+   *
+   * These are sources for a blend, not colours anyone sees. The values a reader
+   * actually meets are whatever the ink and the water make of them.
+   */
+  --site-blend-name: oklch(1 0 214);
+  --site-blend-sentence: oklch(0.8 0 214);
+  --site-blend-label: oklch(0.66 0 214);
+  --site-blend-rule: oklch(0.28 0 214);
+
+  /*
+   * The still ground's ink ceiling.
+   *
+   * Where the background does not move — no WebGL, or reduced motion — the
+   * content does not blend, so ordinary contrast floors apply and the still
+   * picture may only hold so much ink before unblended text stops clearing
+   * them. Measured by tools/measure-reading-ground.mjs --still: 10.0% in the
+   * light appearance, 7.0% in the dark. The smaller governs both.
+   */
+  --site-still-ink-max: 0.07;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --site-text-hero: 56px;
+    --site-leading-hero: 60px;
+  }
+}
 
 html {
   background: var(--fds-canvas);
