@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { contrast, maximumInkDensity, oklchToSrgb, parseOklch } from '../../tools/colour.mjs'
+import { contrast, maximumInkDensity, oklchToSrgb, parseOklch } from '../../src/colour.mjs'
 import { maximumInkEverywhere, measureStill } from '../../tools/measure-reading-ground.mjs'
 
 /*

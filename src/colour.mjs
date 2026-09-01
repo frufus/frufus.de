@@ -15,11 +15,39 @@
  *      is: convert to encoded sRGB, composite there, then decode for luminance.
  */
 
-/** Parse `oklch(L C H)` into `{ l, c, h }`. Throws on anything else. */
+const NUMBER = String.raw`([+-]?(?:\d*\.\d+|\d+\.?\d*)(?:e[+-]?\d+)?)(%|deg)?`
+const OKLCH = new RegExp(
+  String.raw`^oklch\(\s*${NUMBER}\s+${NUMBER}\s+${NUMBER}\s*(?:/\s*[^)]*)?\)$`,
+  'i',
+)
+
+/**
+ * Parse `oklch(L C H)` into `{ l, c, h }`. Throws on anything else.
+ *
+ * Both spellings have to work, and the difference is not cosmetic:
+ *
+ *   authored   oklch(0.606 0.02 214)     — what the token stylesheet says
+ *   computed   oklch(60.6% .02 214)      — what getComputedStyle gives back
+ *
+ * The browser normalises lightness to a percentage when it hands a custom
+ * property back, so a parser that accepts only the authored form works
+ * perfectly against the stylesheet on disk and fails silently in the browser —
+ * which is exactly how it failed here, by switching the background off.
+ *
+ * Per CSS Color 4: for oklch, 100% lightness is 1 and 100% chroma is 0.4. An
+ * alpha component is accepted and dropped; these colours are used opaque.
+ */
 export function parseOklch(value) {
-  const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value.trim())
+  const match = OKLCH.exec(String(value).trim())
   if (!match) throw new Error(`not an oklch() colour: ${value}`)
-  return { l: Number(match[1]), c: Number(match[2]), h: Number(match[3]) }
+
+  const scale = (raw, unit, full) => (unit === '%' ? (Number(raw) / 100) * full : Number(raw))
+
+  return {
+    l: scale(match[1], match[2], 1),
+    c: scale(match[3], match[4], 0.4),
+    h: Number(match[5]),
+  }
 }
 
 /** OKLCh to linear sRGB, clamped into gamut. */
