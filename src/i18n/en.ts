@@ -32,6 +32,8 @@ export default {
   },
   language: {
     label: 'Language',
+    de: 'DE',
+    en: 'EN',
     toGerman: 'Switch to German',
     toEnglish: 'Switch to English',
   },

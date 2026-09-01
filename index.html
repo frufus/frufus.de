@@ -1,10 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>frufus.de</title>
+    <script>
+      /*
+       * The appearance has to be on the document before the first paint, or the
+       * page flashes the other one. That rules out doing it from the app, which
+       * is why this is duplicated here rather than imported.
+       *
+       * It is kept to the one decision that cannot wait — an unrecognised stored
+       * value falls through to the system, exactly as resolveAppearance does —
+       * and tests/e2e/appearance.spec.ts asserts the two agree.
+       */
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('frufus.appearance')
+          var appearance =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+          document.documentElement.dataset.theme = appearance
+        } catch (error) {
+          /* No storage, no matchMedia: the stylesheet's own defaults apply. */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>
