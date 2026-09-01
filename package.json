@@ -13,7 +13,7 @@
     "lint": "eslint . && node tools/check-conventions.mjs",
     "typecheck": "vue-tsc --build",
     "format": "prettier --write src/ tests/",
-    "check:release": "node tools/check-placeholders.mjs"
+    "check:release": "node tools/check-placeholders.mjs && node tools/check-build.mjs"
   },
   "dependencies": {
     "@frufus/design-system": "github:frufus/design-system#76c3312f9b3621f16b2f2f6ff62f9de064056c25",
@@ -24,6 +24,7 @@
     "vue-i18n": "^11.4.10"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.62.1",
     "@types/node": "^24.13.3",
     "@types/three": "^0.185.4",
