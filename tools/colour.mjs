@@ -82,3 +82,30 @@ export function requiredCoverage({ ground, worstCase, textColours, floor = 4.5, 
   }
   return null
 }
+
+/**
+ * The other direction, and the one the still ground needs.
+ *
+ * The still ground is not blank water — it is a picture of ink. So the question
+ * is not how much cover to add but how much ink may be there at all before
+ * unblended text stops clearing its floor. Returns the largest ink density that
+ * still holds, or `null` when even blank water fails.
+ *
+ * `roles` is a list of `{ colour, floor }`, because text and affordances answer
+ * to different numbers and the binding one is whichever gives out first.
+ */
+export function maximumInkDensity({ water, ink, roles, step = 0.001 }) {
+  const holds = (density) => {
+    const background = composite(ink, water, density)
+    return roles.every(({ colour, floor }) => contrast(colour, background) >= floor)
+  }
+
+  if (!holds(0)) return null
+
+  let best = 0
+  for (let density = 0; density <= 1.0000001; density += step) {
+    if (!holds(Math.min(density, 1))) break
+    best = Math.min(density, 1)
+  }
+  return Math.round(best * 1000) / 1000
+}

@@ -32,7 +32,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
-import { oklchToSrgb, parseOklch, requiredCoverage } from './colour.mjs'
+import { contrast, maximumInkDensity, oklchToSrgb, parseOklch, requiredCoverage } from './colour.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -111,10 +111,96 @@ export function requiredEverywhere(result = measure()) {
   return values.some((value) => value === null) ? null : Math.max(...values)
 }
 
+/*
+ * The still ground — shown without WebGL and under reduced motion — is where the
+ * content does NOT blend, so it is the one place the page owes ordinary contrast
+ * floors. And it is not blank water: it is a picture of ink.
+ *
+ * So the question inverts. Not "how much cover does the text need" but "how much
+ * ink may the still picture contain before unblended text stops clearing its
+ * floor". The answer is a ceiling the still ground is drawn to.
+ */
+const STILL_ROLES = [
+  { token: '--fds-ink', floor: 4.5 },
+  { token: '--fds-ink-muted', floor: 4.5 },
+  { token: '--fds-accent-ink', floor: 4.5 },
+  { token: '--fds-border-strong', floor: 3 },
+  { token: '--fds-accent', floor: 3 },
+  { token: '--fds-focus', floor: 3 },
+]
+
+export function measureStill() {
+  const tokens = readTokens()
+
+  return Object.fromEntries(
+    Object.entries(tokens).map(([appearance, values]) => {
+      const srgb = (token) => {
+        const value = values[token]
+        if (!value) throw new Error(`${appearance}: ${token} is not declared`)
+        return oklchToSrgb(parseOklch(value))
+      }
+
+      const water = srgb('--fds-canvas')
+      const ink = srgb('--fds-ink')
+      const roles = STILL_ROLES.map((role) => ({ ...role, colour: srgb(role.token) }))
+
+      return [
+        appearance,
+        {
+          onWater: roles.map((role) => ({
+            token: role.token,
+            floor: role.floor,
+            ratio: contrast(role.colour, water),
+          })),
+          maximumInk: maximumInkDensity({ water, ink, roles }),
+        },
+      ]
+    }),
+  )
+}
+
+/** The ceiling the still ground must respect in both appearances. */
+export function maximumInkEverywhere(result = measureStill()) {
+  const values = Object.values(result).map((appearance) => appearance.maximumInk)
+  return values.some((value) => value === null) ? null : Math.min(...values)
+}
+
 const invokedDirectly =
   process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'))
 
-if (invokedDirectly) {
+if (invokedDirectly && process.argv.includes('--still')) {
+  const result = measureStill()
+  const ceiling = maximumInkEverywhere(result)
+
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify({ ...result, maximumInkEverywhere: ceiling }, null, 2))
+  } else {
+    for (const [appearance, floors] of Object.entries(result)) {
+      console.log(`== ${appearance} ==`)
+      for (const { token, floor, ratio } of floors.onWater) {
+        const verdict = ratio >= floor ? 'ok ' : 'LOW'
+        console.log(
+          `  ${verdict} ${token.padEnd(22)} ${ratio.toFixed(2).padStart(6)}:1  (floor ${floor})`,
+        )
+      }
+      console.log(
+        floors.maximumInk === null
+          ? '  no ink at all is affordable here'
+          : `  ink ceiling: ${(floors.maximumInk * 100).toFixed(1)}%`,
+      )
+    }
+    console.log(
+      ceiling === null
+        ? '\nthe still ground cannot carry ink'
+        : `\nthe still ground may hold at most ${(ceiling * 100).toFixed(1)}% ink`,
+    )
+  }
+
+  const failed =
+    ceiling === null ||
+    Object.values(result).some((a) => a.onWater.some((role) => role.ratio < role.floor))
+  process.exit(failed ? 1 : 0)
+} else if (invokedDirectly) {
   const result = measure()
 
   if (process.argv.includes('--json')) {
