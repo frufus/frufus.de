@@ -32,7 +32,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
-import { contrast, maximumInkDensity, oklchToSrgb, parseOklch, requiredCoverage } from './colour.mjs'
+import { contrast, maximumInkDensity, oklchToSrgb, parseOklch, requiredCoverage } from '../src/colour.mjs'
 
 const require = createRequire(import.meta.url)
 
