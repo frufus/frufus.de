@@ -1,0 +1,105 @@
+schema: spec-driven
+profile: web
+
+context: |
+  ## Product
+
+  frufus.de is a personal one-page website. It carries a name, one sentence
+  and three links over a full-bleed ink-in-water simulation. There is no
+  second screen, no routing, no content system and no backend.
+
+  Its visitor decides in about five seconds whether to follow a link. That is
+  the whole job. Everything that does not serve those five seconds — a
+  project list, a blog, an about section — is out of scope and stays out
+  until the scope itself is reconsidered.
+
+  The visual direction is settled and recorded as artboards under
+  `docs/design/`: a reading column on the left, no opaque plate, legibility
+  carried by a gradient in canvas colour that thins out toward the free space
+  where the ink drifts, and one hairline separating air from water.
+
+  ## Non-negotiable principles
+
+  - TOKENS ARE THE ONLY SOURCE OF COLOUR, AND THAT INCLUDES THE BACKGROUND.
+    The simulation's shader takes its water, veil and core colours as uniforms
+    read from the computed `--fds-*` values. A hardcoded colour in a shader is
+    the same defect as a hardcoded colour in a component.
+  - LIGHT AND DARK ARE EQUAL RANK. Both appearances are designed and measured,
+    including the ink. Changing appearance repaints the background too.
+  - TEXT NEVER SITS ON AN UNMEASURED GROUND. The reading ground's minimum
+    coverage is a token with a measured value, checked against the densest ink
+    the simulation can produce — not against the water. A contrast floor over a
+    moving background is a number, not an impression.
+  - THE BACKGROUND IS DECORATION AND MUST BEHAVE LIKE IT. Without WebGL, and
+    under `prefers-reduced-motion`, the page is complete and legible; what
+    remains is a still image in the same token colours, never an empty surface
+    and never a blocked render.
+  - NO USER-FACING STRING IS HARDCODED. German and English are equal, switched
+    in the page, from the first UI change onward.
+  - NOTHING IS FETCHED FROM A THIRD PARTY. No CDN, no font host, no analytics,
+    no embeds. The typefaces are the ones vendored inside the design system.
+  - THE DESIGN SYSTEM IS NOT REDECLARED. Colour, control height, radius, focus
+    ring and type step come from `@frufus/design-system`. This project may
+    ADD a token it needs and the system does not have — the display step above
+    40 px is one — but it may never redefine an `--fds-*` value.
+
+  ## Tech stack
+
+  - Vue 3 (Composition API, `<script setup>`) + TypeScript strict + Vite
+  - Tailwind v4, CSS-first: no `tailwind.config.js`, no PostCSS pipeline
+  - `@frufus/design-system` as a git dependency pinned to a commit — it is not
+    published to a registry; see `docs/adr/0001-design-system-as-git-dependency.md`
+  - three.js for the fluid simulation, ported from the `ink` project
+    (`src/simulation/`, `src/postprocessing/`)
+  - vue-i18n for the two languages
+  - Vitest for units, Playwright for a thin end-to-end layer including axe
+  - ESLint, Prettier, `vue-tsc`
+  - No backend, no secrets in the bundle, no runtime network calls
+
+  ## Language convention
+
+  - Specs, code, identifiers, comments and commit messages: English.
+  - The page's own content: German and English, both through i18n message
+    catalogues. Neither is a fallback for the other; both are written, not
+    translated by machine.
+
+  ## Domain vocabulary
+
+  - **Water** — the page ground the simulation renders onto (`--fds-canvas`).
+  - **Veil** — diluted ink, the thin outer plume (`--fds-ink-subtle`).
+  - **Core** — the dense head of a drop (`--fds-ink`).
+  - **Waterline** — the single hairline that separates air from water and runs
+    the full width, across the reading column and the ink alike.
+  - **Reading ground** — the gradient in water colour that guarantees the
+    contrast floor under the text. It thins toward the free space; its minimum
+    coverage is a measured token.
+  - **Drop** — one burst of ink: a dense head carrying momentum, then a thin
+    trailing thread. Sinking, mushrooming and curling emerge from the
+    simulation, not from the emitter.
+  - **Appearance** — light or dark. Set on the document, never handed to a
+    component.
+
+rules:
+  proposal:
+    - Include a "Non-Goals" subsection under "What Changes" naming what this change deliberately does not do.
+    - State the user-visible outcome. A change whose outcome is only internal says so explicitly and justifies itself.
+  specs:
+    - Write requirements as observable behaviour, checkable by someone who cannot read the code.
+    - Include at least one scenario for the unhappy path - no data, bad data, or a failure of something external.
+    - Data crossing a process boundary is parsed into a known shape before anything else touches it. Say which shape.
+  design:
+    - Name the alternatives that were rejected and why, not only the chosen approach.
+    - Call out anything that depends on third-party behaviour or data quality as an explicit risk.
+  tasks:
+    - Every task states how it is verified - a test name, a command, or an observable check.
+    - Group tasks so that pure logic is testable before any UI or I/O task starts.
+
+operations:
+  apply:
+    guidance:
+      - Run the touched area's tests before the full suite.
+      - A deviation from the spec is named and justified before it is built, never discovered afterwards in the diff.
+  archive:
+    guidance:
+      - Keep the completion summary to what changed in observable behaviour.
+      - Note any spec requirement this change made obsolete.
