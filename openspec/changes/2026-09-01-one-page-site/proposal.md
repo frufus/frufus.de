@@ -9,10 +9,15 @@ This change builds that page. It is the whole product, not a first slice of it:
 after it, the site is finished until its scope is deliberately reconsidered.
 
 The hard part is not the layout. It is that a **contrast floor over a moving
-background is not something the design system can assert for us.** Its
-suite measures token against token; a simulation is neither. So the one thing
-this change must not do is ship a page that looks legible in the frame someone
-happened to screenshot.
+background is not something the design system can assert for us.** Its suite
+measures token against token; a simulation is neither.
+
+The page answers that deliberately rather than defensively: the content layer
+blends with the background, so the ink passes through the letterforms, and the
+transient collapse this produces where the backdrop reaches mid grey — measured
+at 1.01:1 — is accepted **because the backdrop moves**. The whole weight of that
+decision rests on the word *moves*, which is why the states where it does not
+move are specified separately and owe real numbers. See `design.md`.
 
 ## What Changes
 

@@ -26,54 +26,68 @@ external destination.
 - **THEN** the site does not depend on a rewrite rule to answer it, because it
   declares no client-side routes at all
 
-### Requirement: No text sits on an unmeasured ground
+### Requirement: The ink passes through the text
 
-Every readable text on the page SHALL rest on a ground whose coverage is at
-least the value of the reading-ground token, and that value SHALL be derived by
-measurement against the densest colour the background can render — not against
-the page's base colour.
+While the background is in motion, the content layer SHALL composite against it
+with difference blending from a single source value, so that a glyph renders as
+the inverse of whatever is behind it and the ink is visible inside the
+letterforms.
 
-#### Scenario: The floor is computed
+#### Scenario: A plume crosses a line of text
 
-- **WHEN** the measurement script runs
-- **THEN** it composites the densest ink colour under the reading ground at
-  increasing coverage
-- **AND** it reports the smallest coverage at which every text colour used on
-  the page reaches 4.5:1 against the result, in both appearances
-- **AND** the reading-ground token's committed value is greater than or equal to
-  that number
+- **WHEN** dense ink drifts across a glyph
+- **THEN** that part of the glyph renders light against the dark ink
+- **AND** the parts of the same glyph over water stay dark
+- **AND** no ground, plate or scrim is drawn between the text and the background
 
-#### Scenario: The committed token drifts below the measured floor
+#### Scenario: The appearance changes
 
-- **WHEN** the token's value is lowered below what the script reports
-- **THEN** the test suite fails and names both the committed value and the
-  measured floor
+- **WHEN** the appearance switches between light and dark
+- **THEN** the content layer's own colour values do not change
+- **AND** the text remains legible against the new water and the new ink,
+  because the inversion performs the switch
 
-#### Scenario: A text element is placed outside the reading ground
+#### Scenario: The blend is broken by an intervening layer
 
-- **WHEN** any element carrying readable text renders outside the region the
-  reading ground covers
-- **THEN** the test suite fails and names that element
+- **WHEN** any element between the background and the content layer creates a
+  stacking context that isolates them
+- **THEN** the test suite fails and names that element, because the blend would
+  silently render against the wrong backdrop
 
-### Requirement: The reading ground follows the viewport's free space
+### Requirement: The blend stops where the background stops
 
-The reading ground SHALL thin toward the area the ink occupies, and that
-direction SHALL follow the viewport: horizontally where there is free width
-beside the reading column, vertically where there is not.
+Where the background is a still image rather than a running simulation, the
+content layer SHALL NOT blend. It renders in the ordinary `--fds-*` ink tokens
+on the water, and the contrast floors SHALL hold there as measured values.
 
-#### Scenario: A wide viewport
+#### Scenario: WebGL is unavailable
 
-- **WHEN** the viewport is wide enough for a reading column and free space
-  beside it
-- **THEN** the ground is fully covering over the column and thins toward the
-  opposite side
+- **WHEN** the page renders with no WebGL context
+- **THEN** the content layer does not blend
+- **AND** every readable text reaches at least 4.5:1, and every affordance at
+  least 3:1, against the still ground in both appearances
 
-#### Scenario: A narrow viewport
+#### Scenario: The visitor prefers reduced motion
 
-- **WHEN** the viewport has no free width beside the reading column
-- **THEN** the ground thins downward instead, and the content occupies the upper
-  portion of the screen
-- **AND** the measured floor still holds under every text element
+- **WHEN** the page renders under `prefers-reduced-motion: reduce`
+- **THEN** the content layer does not blend
+- **AND** the same floors hold as in the scenario above
+
+#### Scenario: The simulation stops during a session
+
+- **WHEN** the context is lost, or the preference changes to `reduce`, while the
+  page is open
+- **THEN** the content layer stops blending in the same frame the background
+  stops moving
+- **AND** no intermediate state renders in which a still background is behind
+  blended text
+
+#### Scenario: The floors are checked
+
+- **WHEN** the measurement runs against the still ground
+- **THEN** it reports the contrast of every text and affordance colour used in
+  the unblended state, in both appearances
+- **AND** the test suite fails if any of them falls below its floor
 
 ### Requirement: The page names its author and offers three ways onward
 

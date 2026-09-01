@@ -1,0 +1,143 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@200..800&family=Atkinson+Hyperlegible+Mono:wght@200..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+  <style>
+    body { margin: 0; font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: oklch(0.455 0.077 196); text-decoration: none; }
+    a:hover { color: oklch(0.518 0.088 196); }
+    .key { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; line-height: 14px; letter-spacing: 0.12em; font-weight: 500; text-transform: uppercase; }
+    .code { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 16px; }
+    @keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-22px, -30px, 0) scale(1.08); } }
+    .plume { animation: drift 34s ease-in-out infinite alternate; transform-origin: 74% 44%; }
+    .veil { animation: drift 54s ease-in-out infinite alternate-reverse; transform-origin: 62% 54%; }
+    @media (prefers-reduced-motion: reduce) { .plume, .veil { animation: none; } }
+  </style>
+</helmet>
+
+<div style="position: relative; width: 1200px; height: 760px; overflow: hidden; background: oklch(0.985 0.005 214)">
+
+  <svg viewBox="0 0 1200 760" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block">
+    <defs>
+      <filter id="wisp" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.005 0.009" numOctaves="4" seed="23" result="n"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="160" xChannelSelector="R" yChannelSelector="G" result="d"></feDisplacementMap>
+        <feGaussianBlur in="d" stdDeviation="3"></feGaussianBlur>
+      </filter>
+      <filter id="haze" x="-45%" y="-45%" width="190%" height="190%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.003 0.006" numOctaves="5" seed="5" result="n"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="230" xChannelSelector="R" yChannelSelector="G" result="d"></feDisplacementMap>
+        <feGaussianBlur in="d" stdDeviation="11"></feGaussianBlur>
+      </filter>
+      <filter id="feather" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="30"></feGaussianBlur>
+      </filter>
+      <radialGradient id="core" cx="50%" cy="46%" r="56%">
+        <stop offset="0%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.94"></stop>
+        <stop offset="52%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.46"></stop>
+        <stop offset="100%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="thin" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0.44"></stop>
+        <stop offset="60%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0.19"></stop>
+        <stop offset="100%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="thread" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0"></stop>
+        <stop offset="45%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.5"></stop>
+        <stop offset="100%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.85"></stop>
+      </linearGradient>
+
+      <!-- White lets ink through, black keeps it out. The blur is the feather. -->
+      <mask id="column" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="760">
+        <rect x="0" y="0" width="1200" height="760" fill="white"></rect>
+        <rect x="60" y="196" width="600" height="516" fill="black" filter="url(#feather)"></rect>
+      </mask>
+    </defs>
+
+    <g mask="url(#column)">
+      <g class="veil" filter="url(#haze)" opacity="0.9">
+        <ellipse cx="880" cy="470" rx="290" ry="226" fill="url(#thin)"></ellipse>
+        <ellipse cx="706" cy="300" rx="176" ry="206" fill="url(#thin)"></ellipse>
+        <ellipse cx="1090" cy="216" rx="180" ry="140" fill="url(#thin)"></ellipse>
+        <ellipse cx="300" cy="690" rx="280" ry="130" fill="url(#thin)"></ellipse>
+      </g>
+
+      <g class="plume" filter="url(#wisp)" opacity="0.93">
+        <rect x="856" y="-56" width="12" height="356" fill="url(#thread)"></rect>
+        <ellipse cx="874" cy="386" rx="126" ry="92" fill="url(#core)"></ellipse>
+        <ellipse cx="778" cy="480" rx="80" ry="62" fill="url(#core)"></ellipse>
+        <ellipse cx="972" cy="496" rx="70" ry="54" fill="url(#core)"></ellipse>
+        <ellipse cx="906" cy="596" rx="52" ry="40" fill="url(#core)"></ellipse>
+        <ellipse cx="1064" cy="330" rx="44" ry="34" fill="url(#core)"></ellipse>
+      </g>
+    </g>
+
+    <!-- The mask's boundary, drawn only to explain it. Not part of the page. -->
+    <rect x="60" y="196" width="600" height="516" fill="none" stroke="oklch(0.518 0.088 196)" stroke-width="1" stroke-dasharray="3 4" opacity="0.55"></rect>
+    <rect x="24" y="160" width="672" height="588" fill="none" stroke="oklch(0.518 0.088 196)" stroke-width="1" stroke-dasharray="1 5" opacity="0.4"></rect>
+  </svg>
+
+  <div style="position: absolute; left: 0; right: 0; top: 336px; height: 1px; background: oklch(0.606 0.02 214 / 0.6)"></div>
+
+  <div style="position: absolute; left: 96px; top: 96px; display: flex; align-items: center; gap: 12px">
+    <div class="key" style="color: oklch(0.502 0.023 214)">frufus.de</div>
+    <div style="width: 26px; height: 1px; background: oklch(0.906 0.011 214)"></div>
+    <div class="key" style="color: oklch(0.502 0.023 214)">Flensburg / Hamburg</div>
+  </div>
+
+  <div style="position: absolute; left: 96px; top: 250px; font-size: 56px; line-height: 60px; letter-spacing: -0.035em; font-weight: 300; color: oklch(0.228 0.018 214)">Nico Rössel</div>
+
+  <div style="position: absolute; left: 96px; top: 372px; width: 470px; font-size: 17px; line-height: 24px; font-weight: 500; color: oklch(0.502 0.023 214); text-wrap: pretty">Software-Entwickler zwischen Flensburg und Hamburg. Den Rest der Zeit Bastler.</div>
+
+  <div style="position: absolute; left: 96px; top: 468px; width: 520px; display: flex; flex-direction: column; border-top: 1px solid oklch(0.906 0.011 214)">
+
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; border-bottom: 1px solid oklch(0.906 0.011 214)">
+      <div style="display: flex; align-items: baseline; gap: 12px">
+        <div style="font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: 0.02em; color: oklch(0.455 0.077 196); box-shadow: inset 0 -1px 0 0 oklch(0.518 0.088 196)">GitHub</div>
+        <div class="code" style="color: oklch(0.455 0.077 196)">github.com/frufus</div>
+      </div>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.455 0.077 196)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5"></path><path d="M6 5h5v5"></path></svg>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; border-bottom: 1px solid oklch(0.906 0.011 214)">
+      <div style="font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: 0.02em; color: oklch(0.228 0.018 214)">E-Mail</div>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.502 0.023 214)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5"></path><path d="M6 5h5v5"></path></svg>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; border-bottom: 1px solid oklch(0.906 0.011 214)">
+      <div style="font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: 0.02em; color: oklch(0.228 0.018 214)">LinkedIn</div>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.502 0.023 214)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5"></path><path d="M6 5h5v5"></path></svg>
+    </div>
+
+  </div>
+
+  <div style="position: absolute; left: 96px; top: 668px; width: 520px; display: flex; align-items: center; justify-content: space-between">
+    <div class="key" style="color: oklch(0.502 0.023 214)">Impressum</div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <div class="key" style="color: oklch(0.228 0.018 214)">DE</div>
+      <div class="key" style="color: oklch(0.502 0.023 214)">EN</div>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.502 0.023 214)" stroke-width="1.25"><circle cx="8" cy="8" r="5.25"></circle><path d="M8 2.75a5.25 5.25 0 0 1 0 10.5z" fill="oklch(0.502 0.023 214)" stroke="none"></path></svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 706px; top: 196px; display: flex; align-items: center; gap: 8px">
+    <div style="width: 22px; height: 1px; background: oklch(0.518 0.088 196); opacity: 0.55"></div>
+    <div class="key" style="color: oklch(0.455 0.077 196)">Maske: Dichte = 0</div>
+  </div>
+
+  <div style="position: absolute; left: 706px; top: 160px; display: flex; align-items: center; gap: 8px">
+    <div style="width: 22px; height: 1px; background: oklch(0.518 0.088 196); opacity: 0.4"></div>
+    <div class="key" style="color: oklch(0.502 0.023 214)">Ende der weichen Kante</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
