@@ -10,9 +10,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "lint": "eslint .",
+    "lint": "eslint . && node tools/check-conventions.mjs",
     "typecheck": "vue-tsc --build",
-    "format": "prettier --write src/ tests/"
+    "format": "prettier --write src/ tests/",
+    "check:release": "node tools/check-placeholders.mjs"
   },
   "dependencies": {
     "@frufus/design-system": "github:frufus/design-system#76c3312f9b3621f16b2f2f6ff62f9de064056c25",
