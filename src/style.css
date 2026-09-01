@@ -72,3 +72,258 @@ body {
   margin: 0;
   font-family: var(--fds-font-sans);
 }
+
+/*
+ * The stage.
+ *
+ * `isolation: isolate` is load-bearing, not tidiness: mix-blend-mode blends with
+ * the backdrop inside the nearest stacking context, so the background and the
+ * content have to share exactly one. Anything that quietly creates another
+ * between them - a transform, an opacity below 1, a filter - would make the
+ * text blend against the wrong thing, and it would look almost right.
+ */
+.site {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--fds-canvas);
+}
+
+.site-background {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * The content layer, in its two states.
+ *
+ * Both are declared here rather than per element, so the switch between them is
+ * one class rather than a decision repeated in every component. The blended
+ * state draws from the source ramp; the still state draws from the ordinary ink
+ * tokens, where the contrast floors hold as measured values.
+ */
+.site-content {
+  position: relative;
+  mix-blend-mode: difference;
+
+  --site-text-name: var(--site-blend-name);
+  --site-text-sentence: var(--site-blend-sentence);
+  --site-text-label: var(--site-blend-label);
+  --site-text-action: var(--site-blend-name);
+  --site-rule: var(--site-blend-rule);
+}
+
+.site-content[data-blending='false'] {
+  mix-blend-mode: normal;
+
+  --site-text-name: var(--fds-ink);
+  --site-text-sentence: var(--fds-ink-muted);
+  --site-text-label: var(--fds-ink-muted);
+  --site-text-action: var(--fds-ink);
+  --site-rule: var(--fds-border);
+}
+
+/* ------------------------------------------------------------------------- *
+ * The column
+ *
+ * One gutter value drives the inset and the waterline's bleed, so the line can
+ * never drift away from the edge it is measured against.
+ * ------------------------------------------------------------------------- */
+
+.site {
+  --site-gutter: var(--fds-space-6);
+}
+
+@media (min-width: 48rem) {
+  .site {
+    --site-gutter: var(--fds-space-16);
+  }
+}
+
+.site-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fds-space-6);
+  max-width: 34rem;
+  padding: var(--fds-space-12) var(--site-gutter);
+  min-height: 100svh;
+  box-sizing: border-box;
+}
+
+.site-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--fds-space-3);
+  margin: 0;
+  font-family: var(--fds-font-mono);
+  font-size: var(--fds-text-key);
+  line-height: var(--fds-leading-key);
+  letter-spacing: var(--fds-tracking-key);
+  font-weight: var(--fds-weight-key);
+  text-transform: uppercase;
+  color: var(--site-text-label);
+}
+
+.site-eyebrow-rule {
+  width: var(--fds-space-6);
+  height: 1px;
+  background: var(--site-rule);
+}
+
+.site-name {
+  margin: 0;
+  font-size: var(--site-text-hero);
+  line-height: var(--site-leading-hero);
+  letter-spacing: var(--fds-tracking-display);
+  font-weight: var(--fds-weight-display);
+  color: var(--site-text-name);
+}
+
+/* Full-bleed while the column stays inset: it separates air from water across
+   the whole viewport, not just behind the text. */
+.site-waterline {
+  width: 100vw;
+  margin-inline: calc(-1 * var(--site-gutter));
+  height: 1px;
+  background: var(--site-rule);
+}
+
+.site-sentence {
+  margin: 0;
+  max-width: 30rem;
+  font-size: var(--fds-text-lg);
+  line-height: var(--fds-leading-lg);
+  font-weight: var(--fds-weight-lg);
+  color: var(--site-text-sentence);
+  text-wrap: pretty;
+}
+
+.site-links {
+  width: 100%;
+  margin: var(--fds-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--site-rule);
+}
+
+.site-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fds-space-4);
+  /* A row that holds something you press is 52px, and the target is never
+     bought back from the reader's comfort. */
+  min-height: var(--fds-row-interactive);
+  border-bottom: 1px solid var(--site-rule);
+  color: var(--site-text-action);
+  text-decoration: none;
+}
+
+.site-link-label {
+  font-size: var(--fds-text-base);
+  line-height: var(--fds-leading-base);
+  font-weight: var(--fds-weight-action);
+  letter-spacing: var(--fds-tracking-action);
+}
+
+.site-link:hover .site-link-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fds-space-4);
+  width: 100%;
+  margin-top: auto;
+  padding-top: var(--fds-space-6);
+}
+
+.site-quiet,
+.site-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fds-space-2);
+  min-height: var(--fds-target-min);
+  min-width: var(--fds-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--site-text-label);
+  font-family: var(--fds-font-mono);
+  font-size: var(--fds-text-key);
+  line-height: var(--fds-leading-key);
+  letter-spacing: var(--fds-tracking-key);
+  font-weight: var(--fds-weight-key);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.site-switch--wide {
+  gap: var(--fds-space-2);
+  padding-inline: var(--fds-space-2);
+}
+
+.site-switch [data-active='true'] {
+  color: var(--site-text-action);
+}
+
+.site-switch-divider {
+  width: 1px;
+  height: 0.75rem;
+  background: var(--site-rule);
+}
+
+.site-switches {
+  display: flex;
+  align-items: center;
+  gap: var(--fds-space-2);
+}
+
+/* The design system's own focus ring, on this project's own controls. */
+.site-quiet:focus-visible,
+.site-switch:focus-visible,
+.site-link:focus-visible {
+  outline: var(--fds-focus-width) solid var(--fds-focus);
+  outline-offset: var(--fds-focus-offset);
+}
+
+.site-imprint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fds-space-3);
+}
+
+.site-imprint p {
+  margin: 0;
+}
+
+/*
+ * The still ground. The ceiling is this element's opacity, so the measured
+ * number and the rendered number are the same number.
+ */
+.site-still {
+  opacity: var(--site-still-ink-max);
+  background:
+    radial-gradient(38% 42% at 74% 44%, var(--fds-ink) 0%, transparent 68%),
+    radial-gradient(26% 30% at 62% 66%, var(--fds-ink) 0%, transparent 72%),
+    radial-gradient(30% 26% at 86% 30%, var(--fds-ink) 0%, transparent 74%),
+    radial-gradient(44% 34% at 30% 88%, var(--fds-ink) 0%, transparent 76%);
+}
+
+.site-imprint-heading {
+  font-family: var(--fds-font-mono);
+  font-size: var(--fds-text-key);
+  line-height: var(--fds-leading-key);
+  letter-spacing: var(--fds-tracking-key);
+  text-transform: uppercase;
+  color: var(--fds-ink-muted);
+}
