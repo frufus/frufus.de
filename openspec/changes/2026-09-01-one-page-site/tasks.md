@@ -1,20 +1,30 @@
-## 1. The floor, before anything that stands on it
+## 1. The floors the page still owes, before anything stands on them
 
-- [ ] 1.1 Write `tools/measure-reading-ground.mjs`: composite the densest ink
-      colour under the reading ground at increasing coverage and report the
-      smallest coverage at which every text colour on the page reaches 4.5:1
-      against the result, in both appearances.
-      **Verified by:** `node tools/measure-reading-ground.mjs` prints one number
-      per appearance and exits non-zero if no coverage below 1.0 satisfies the
-      floor.
-- [ ] 1.2 Write `tests/unit/reading-ground.test.ts`: the committed token value is
-      greater than or equal to what the script reports.
-      **Verified by:** `npm run test -- reading-ground` fails when the token is
-      lowered by one step.
-- [ ] 1.3 Add the two project tokens to `src/style.css` — the reading-ground
-      coverage and the hero step — and assert that neither redefines an `--fds-*`
-      name.
-      **Verified by:** the same run; the assertion fails if a token name matching
+The blended state owes no floor by decision (`design.md` §1). The still state
+owes both of them, and this group is what makes that checkable.
+
+- [x] 1.1 Write `tools/colour.mjs` and `tools/measure-reading-ground.mjs`: OKLCh
+      to sRGB, compositing in gamma-encoded sRGB, WCAG luminance from linear,
+      and a solver over the ink's dilution range. Token values are read from the
+      installed design system rather than copied.
+      **Verified by:** `node tools/measure-reading-ground.mjs` prints a figure
+      per appearance and exits non-zero when no answer exists.
+      *Result that changed the design: 93 % coverage would have been required,
+      driven by the focus ring in the dark appearance.*
+- [ ] 1.2 Repoint the tool at the still state: report the contrast of every text
+      and affordance colour used unblended, against the still ground, in both
+      appearances — no compositing, because nothing is composited there.
+      **Verified by:** `node tools/measure-reading-ground.mjs --still` prints one
+      row per colour and exits non-zero if any is below its floor.
+- [ ] 1.3 Write `tests/unit/still-ground-contrast.test.ts` asserting those floors
+      from the same module the tool uses.
+      **Verified by:** `npm run test -- still-ground` fails when a text role is
+      switched to `--fds-ink-subtle`, which measures 3.67:1 in the light
+      appearance and is not a text colour.
+- [ ] 1.4 Add the project tokens to `src/style.css`: the hero step, and the blend
+      source ramp (name, sentence, mono label, hairline). Assert that none of
+      them redefines an `--fds-*` name.
+      **Verified by:** the same run; the assertion fails if a name matching
       `--fds-` is declared in project CSS.
 
 ## 2. Language, before there is anything to say
@@ -53,15 +63,21 @@
       ground: name, sentence, three link rows, imprint control, two switches.
       **Verified by:** `tests/unit/page.test.ts` — the three links render with
       the catalogue's labels, and each row's activation area is at least 44 px.
-- [ ] 4.2 Add the reading ground as a layer whose coverage comes from the token,
-      with its axis switching at the breakpoint.
-      **Verified by:** `tests/e2e/reading-ground.spec.ts` samples the rendered
-      ground behind every text element at 390 px and at 1440 px and asserts the
-      floor holds.
-- [ ] 4.3 Wire the imprint to the design system's `Dialog`.
+- [ ] 4.2 Put the content in a layer that blends with `difference` over the
+      background, inside one isolated stacking context with the canvas, driven by
+      the blend source ramp.
+      **Verified by:** `tests/e2e/blend.spec.ts` samples a glyph where a plume
+      crosses it and asserts the rendered pixel is the inverse of the backdrop —
+      and that no element between the two isolates them.
+- [ ] 4.3 Switch the content layer out of the blend whenever the background is
+      not running, in the same frame the background stops.
+      **Verified by:** `tests/e2e/blend.spec.ts` covers boot without WebGL, boot
+      under reduced motion, and both transitions mid-session, asserting no frame
+      renders blended text over a still ground.
+- [ ] 4.4 Wire the imprint to the design system's `Dialog`.
       **Verified by:** `tests/e2e/imprint.spec.ts` — opening moves focus into the
       dialog, Escape closes it, and focus returns to the control that opened it.
-- [ ] 4.4 Put explicit placeholders in for the mail address, the LinkedIn URL and
+- [ ] 4.5 Put explicit placeholders in for the mail address, the LinkedIn URL and
       the imprint's required details, and write the check that fails while one
       remains.
       **Verified by:** `npm run test -- placeholders` fails now, by design, and

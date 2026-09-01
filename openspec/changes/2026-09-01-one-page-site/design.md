@@ -1,35 +1,81 @@
 # Design
 
-## 1. The reading ground is a measured value, not an opaque plate
+## 1. The ink passes through the text, and the text is not protected from it
 
-**Chosen.** The text sits directly on the water. Legibility comes from a
-gradient in `--fds-canvas` that is fully opaque under the reading column and
-thins toward the free space where the ink drifts. Its minimum coverage under any
-text is a project token with a value produced by a measurement script, not by
-judgement.
+**Chosen.** There is no reading ground. The content layer renders with
+`mix-blend-mode: difference` over the simulation, from a white source, so every
+glyph paints as `1 − backdrop`. Over light water the text is dark; over a dark
+plume it turns light; the plume is visibly *inside* the letterforms rather than
+behind them.
 
-The measurement is deliberately pessimistic: the worst case is not the water, it
-is the **densest ink the simulation can produce**, which in the light appearance
-is `--fds-ink` — the very colour the text is drawn in. Composite that core under
-the scrim at coverage α, and require 4.5:1 between the text and the result. The
-script solves for the smallest α that holds in both appearances, and the token
-takes that value rounded up.
+Two consequences fall out of this rather than being designed:
 
-**Rejected: an opaque plate** (direction A in `docs/design/Platte.dc.html`). It
-is the safe answer and it measures itself: an opaque surface is just another
-token pair. It was rejected because it puts the ink *behind a box* — effect and
-content never share a surface, and the background becomes wallpaper. That is a
-real cost paid for a guarantee we can get another way.
+- **One source value serves both appearances.** The inversion performs the
+  appearance switch for the text itself, so the content layer is byte-identical
+  in light and dark. Only the water and the ink change.
+- **Hierarchy comes from source lightness, not from the ink ramp.** Under
+  difference every white is equally loud, and the design system's ink ramp means
+  nothing — it is built for colour *on* a surface, not colour *against* one. The
+  page therefore declares its own short ramp of source values: the name at 1.0,
+  the sentence at 0.8, the mono labels at 0.66, the hairlines at 0.28.
 
-**Rejected: a local scrim behind the glyphs only** (direction C,
-`docs/design/Tropfen.dc.html`). The weakest guarantee of the three: it protects
-exactly what it covers, and every later text change is a new opportunity to
-leave something uncovered.
+**The cost, measured and accepted.** Where the backdrop passes through mid grey,
+the rendered glyph lands on mid grey too and contrast reaches **1.01:1** — the
+text disappears. This was measured across the ink's whole dilution range in both
+appearances, not estimated. It is accepted because the backdrop moves: the
+collapse is a state a glyph passes through, not one it rests in. That
+justification is the whole of the argument, which is why the next decision
+follows from it rather than contradicting it.
 
-**Rejected: measuring against the water.** It is the obvious thing to measure
-and it is the wrong thing. The water is the *best* case; a floor computed
-against it passes while the actual failure — text meeting a dense plume — goes
-unmeasured.
+**Rejected: a measured reading ground** (`docs/design/Main.dc.html`). Measurement
+killed it. The worst case beneath a glyph is not the water but the densest ink,
+which in the light appearance is `--fds-ink` — the colour the text is drawn in,
+so 1:1 before any ground. Clearing the floors needs **93 %** coverage, driven by
+the focus ring in the dark appearance: as the ground fades in, the backdrop
+travels through the ring's own lightness, where its contrast collapses. A ground
+at 93 % is an opaque plate without an edge.
+
+**Rejected: masking the ink out of the reading column**
+(`docs/design/Maske.dc.html`). Technically the cleanest — it makes the backdrop
+*known* rather than bounded, turns the guarantee geometric, and keeps the ink at
+full strength right up to the text edge. Rejected on how it looks: a rectangular
+hole in the ink reads as a hole, and the point was for the ink and the text to
+occupy the same space rather than to negotiate over it.
+
+**Rejected: `backdrop-filter: brightness()` as a luminance clamp.** Roughly twice
+as much surviving ink structure as the flat ground — 12.3 of 100 against 6.5 in
+the light appearance, 9.3 against 6.3 in the dark — so a real improvement over
+what it replaces. Still a veil, and still subject to the same structural fact:
+any operator that must work against an *unknown* backdrop has to flatten that
+backdrop's range almost completely.
+
+**Rejected: measuring against the water.** The water is the *best* case. A floor
+computed against it passes while the actual failure — a glyph meeting a dense
+plume — goes unmeasured. This is recorded because it is the mistake the
+measurement script exists to prevent, and the one most likely to be reintroduced
+by someone simplifying it.
+
+## 1b. Where the background stops, the blend stops
+
+**Chosen.** Without WebGL, and under `prefers-reduced-motion: reduce`, the
+content layer does not blend. It renders in the ordinary `--fds-*` ink tokens on
+the water, where the contrast floors hold as measured values.
+
+This is decision 1's own argument carried to its end rather than an exception to
+it. The blend's cost is accepted *because the backdrop moves*; in these two
+states the backdrop is a still image, so a glyph that lands on mid grey stays
+there for as long as the page is open. The same reasoning that permits the blend
+forbids it here.
+
+**Rejected: blending against the still image too.** It would be the consistent
+choice visually and the only one that can strand a reader permanently on a
+1.01:1 glyph — with no motion to carry them out of it, and no control to change
+it.
+
+**Rejected: choosing the still image so no mid grey occurs in it.** Tempting,
+because the still image is ours to draw. But it makes legibility depend on an
+asset staying carefully shaped forever, which is exactly the kind of promise
+that survives until the first time someone redraws it.
 
 ## 2. The gradient's axis changes with the viewport, its floor does not
 
