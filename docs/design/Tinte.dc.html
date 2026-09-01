@@ -1,0 +1,192 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@200..800&family=Atkinson+Hyperlegible+Mono:wght@200..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+  <style>
+    body { margin: 0; font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: oklch(0.455 0.077 196); text-decoration: none; }
+    a:hover { color: oklch(0.518 0.088 196); }
+    .key { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; line-height: 14px; letter-spacing: 0.12em; font-weight: 500; text-transform: uppercase; }
+    .code { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 16px; }
+    .swatch { width: 32px; height: 32px; border: 1px solid oklch(0.606 0.02 214); flex: none; }
+    .row { display: flex; align-items: center; gap: 16px; height: 52px; padding: 0 20px; border-top: 1px solid oklch(0.906 0.011 214); }
+    .name { font-size: 15px; line-height: 22px; font-weight: 400; color: oklch(0.228 0.018 214); }
+  </style>
+</helmet>
+
+<div style="width: 1200px; height: 940px; box-sizing: border-box; background: oklch(0.985 0.005 214); display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 32px; border-bottom: 1px solid oklch(0.906 0.011 214); flex: none">
+    <div class="key" style="color: oklch(0.502 0.023 214)">frufus.de — Hintergrund</div>
+    <div class="key" style="color: oklch(0.606 0.02 214)">Tinte / Token</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 26px; padding: 30px 32px 32px">
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 28px; line-height: 34px; letter-spacing: -0.02em; font-weight: 600; color: oklch(0.228 0.018 214)">Die Tinte hat keine eigenen Farben</div>
+      <div style="font-size: 15px; line-height: 22px; font-weight: 400; color: oklch(0.502 0.023 214); max-width: 760px; text-wrap: pretty">In <span class="code">ink/src/simulation/shaders.ts:256-258</span> stehen heute zwei feste <span class="code">vec3</span>. Sie werden zu Uniforms, die beim Start und bei jedem Erscheinungswechsel aus den berechneten Token-Werten gelesen werden — damit ist der Hintergrund kein Sonderfall des Farbsystems mehr, sondern ein Verbraucher davon.</div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+
+      <div style="display: flex; flex-direction: column; background: oklch(1 0 214); border: 1px solid oklch(0.906 0.011 214)">
+        <div style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 20px; border-bottom: 1px solid oklch(0.906 0.011 214)">
+          <div class="key" style="color: oklch(0.228 0.018 214)">Hell</div>
+          <div class="key" style="color: oklch(0.606 0.02 214)">dunkle Tinte, helles Wasser</div>
+        </div>
+        <div style="height: 128px; background: oklch(0.985 0.005 214); overflow: hidden">
+          <svg viewBox="0 0 560 128" preserveAspectRatio="none" aria-hidden="true" style="width: 100%; height: 100%; display: block">
+            <defs>
+              <filter id="wispL" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="4" seed="11" result="n"></feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="44" xChannelSelector="R" yChannelSelector="G" result="d"></feDisplacementMap>
+                <feGaussianBlur in="d" stdDeviation="1.6"></feGaussianBlur>
+              </filter>
+              <radialGradient id="coreL" cx="50%" cy="46%" r="56%">
+                <stop offset="0%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.94"></stop>
+                <stop offset="52%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.44"></stop>
+                <stop offset="100%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0"></stop>
+              </radialGradient>
+              <radialGradient id="thinL" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0.42"></stop>
+                <stop offset="100%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0"></stop>
+              </radialGradient>
+            </defs>
+            <g filter="url(#wispL)">
+              <ellipse cx="300" cy="70" rx="180" ry="66" fill="url(#thinL)"></ellipse>
+              <ellipse cx="286" cy="62" rx="72" ry="40" fill="url(#coreL)"></ellipse>
+              <ellipse cx="360" cy="86" rx="44" ry="28" fill="url(#coreL)"></ellipse>
+              <rect x="282" y="-12" width="7" height="56" fill="oklch(0.228 0.018 214)" opacity="0.6"></rect>
+            </g>
+          </svg>
+        </div>
+        <div class="row">
+          <div class="swatch" style="background: oklch(0.985 0.005 214)"></div>
+          <div class="name">Wasser</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.502 0.023 214)">--fds-canvas</div>
+        </div>
+        <div class="row">
+          <div class="swatch" style="background: oklch(0.606 0.02 214)"></div>
+          <div class="name">Schleier</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.502 0.023 214)">--fds-ink-subtle</div>
+        </div>
+        <div class="row">
+          <div class="swatch" style="background: oklch(0.228 0.018 214)"></div>
+          <div class="name">Kern</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.502 0.023 214)">--fds-ink</div>
+        </div>
+        <div class="row">
+          <div class="swatch" style="background: oklch(0.518 0.088 196)"></div>
+          <div class="name">Berührung</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.502 0.023 214)">--fds-accent</div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; background: oklch(0.171 0.016 214); border: 1px solid oklch(0.302 0.02 214)">
+        <div style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 20px; border-bottom: 1px solid oklch(0.302 0.02 214)">
+          <div class="key" style="color: oklch(0.966 0.007 214)">Dunkel</div>
+          <div class="key" style="color: oklch(0.606 0.02 214)">helle Tinte, dunkles Wasser</div>
+        </div>
+        <div style="height: 128px; background: oklch(0.132 0.013 214); overflow: hidden">
+          <svg viewBox="0 0 560 128" preserveAspectRatio="none" aria-hidden="true" style="width: 100%; height: 100%; display: block">
+            <defs>
+              <filter id="wispD" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="4" seed="11" result="n"></feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="44" xChannelSelector="R" yChannelSelector="G" result="d"></feDisplacementMap>
+                <feGaussianBlur in="d" stdDeviation="1.6"></feGaussianBlur>
+              </filter>
+              <radialGradient id="coreD" cx="50%" cy="46%" r="56%">
+                <stop offset="0%" stop-color="oklch(0.966 0.007 214)" stop-opacity="0.9"></stop>
+                <stop offset="52%" stop-color="oklch(0.966 0.007 214)" stop-opacity="0.38"></stop>
+                <stop offset="100%" stop-color="oklch(0.966 0.007 214)" stop-opacity="0"></stop>
+              </radialGradient>
+              <radialGradient id="thinD" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0.5"></stop>
+                <stop offset="100%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0"></stop>
+              </radialGradient>
+            </defs>
+            <g filter="url(#wispD)">
+              <ellipse cx="300" cy="70" rx="180" ry="66" fill="url(#thinD)"></ellipse>
+              <ellipse cx="286" cy="62" rx="72" ry="40" fill="url(#coreD)"></ellipse>
+              <ellipse cx="360" cy="86" rx="44" ry="28" fill="url(#coreD)"></ellipse>
+              <rect x="282" y="-12" width="7" height="56" fill="oklch(0.966 0.007 214)" opacity="0.55"></rect>
+            </g>
+          </svg>
+        </div>
+        <div class="row" style="border-top-color: oklch(0.302 0.02 214)">
+          <div class="swatch" style="background: oklch(0.132 0.013 214); border-color: oklch(0.502 0.023 214)"></div>
+          <div class="name" style="color: oklch(0.966 0.007 214)">Wasser</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.742 0.018 214)">--fds-canvas</div>
+        </div>
+        <div class="row" style="border-top-color: oklch(0.302 0.02 214)">
+          <div class="swatch" style="background: oklch(0.606 0.02 214); border-color: oklch(0.502 0.023 214)"></div>
+          <div class="name" style="color: oklch(0.966 0.007 214)">Schleier</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.742 0.018 214)">--fds-ink-subtle</div>
+        </div>
+        <div class="row" style="border-top-color: oklch(0.302 0.02 214)">
+          <div class="swatch" style="background: oklch(0.966 0.007 214); border-color: oklch(0.502 0.023 214)"></div>
+          <div class="name" style="color: oklch(0.966 0.007 214)">Kern</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.742 0.018 214)">--fds-ink</div>
+        </div>
+        <div class="row" style="border-top-color: oklch(0.302 0.02 214)">
+          <div class="swatch" style="background: oklch(0.668 0.113 196); border-color: oklch(0.502 0.023 214)"></div>
+          <div class="name" style="color: oklch(0.966 0.007 214)">Berührung</div>
+          <div class="code" style="margin-left: auto; color: oklch(0.742 0.018 214)">--fds-accent</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px">
+
+      <div style="display: flex; flex-direction: column; background: oklch(1 0 214); border: 1px solid oklch(0.906 0.011 214)">
+        <div style="display: flex; align-items: center; height: 40px; padding: 0 20px; border-bottom: 1px solid oklch(0.906 0.011 214)">
+          <div class="key" style="color: oklch(0.502 0.023 214)">Uniform ← Token</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 20px">
+          <div class="code" style="color: oklch(0.228 0.018 214); width: 130px">u_water</div>
+          <div class="code" style="color: oklch(0.502 0.023 214)">--fds-canvas</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 20px; border-top: 1px solid oklch(0.906 0.011 214)">
+          <div class="code" style="color: oklch(0.228 0.018 214); width: 130px">u_ink_thin</div>
+          <div class="code" style="color: oklch(0.502 0.023 214)">--fds-ink-subtle</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 20px; border-top: 1px solid oklch(0.906 0.011 214)">
+          <div class="code" style="color: oklch(0.228 0.018 214); width: 130px">u_ink_core</div>
+          <div class="code" style="color: oklch(0.502 0.023 214)">--fds-ink</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 20px; border-top: 1px solid oklch(0.906 0.011 214)">
+          <div class="code" style="color: oklch(0.228 0.018 214); width: 130px">u_touch</div>
+          <div class="code" style="color: oklch(0.502 0.023 214)">--fds-accent</div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px; padding: 20px; background: oklch(0.966 0.007 214); border: 1px solid oklch(0.906 0.011 214)">
+        <div style="display: flex; gap: 12px">
+          <div class="key" style="color: oklch(0.606 0.02 214); width: 18px; flex: none; padding-top: 4px">01</div>
+          <div style="font-size: 13px; line-height: 20px; color: oklch(0.502 0.023 214); text-wrap: pretty"><span style="color: oklch(0.228 0.018 214); font-weight: 600">Der Schleier wechselt nie.</span> <span class="code">--fds-ink-subtle</span> trägt in beiden Erscheinungen denselben Wert. Nur Wasser und Kern tauschen die Plätze — die dünne Tinte bleibt, wo sie ist.</div>
+        </div>
+        <div style="display: flex; gap: 12px">
+          <div class="key" style="color: oklch(0.606 0.02 214); width: 18px; flex: none; padding-top: 4px">02</div>
+          <div style="font-size: 13px; line-height: 20px; color: oklch(0.502 0.023 214); text-wrap: pretty"><span style="color: oklch(0.228 0.018 214); font-weight: 600">Gemessen wird gegen den Kern</span>, nicht gegen das Wasser. Der dichteste Tintenwert ist der schlechteste Fall, den ein Textzeichen treffen kann — 4.5:1 muss dort gelten, sonst nirgends.</div>
+        </div>
+        <div style="display: flex; gap: 12px">
+          <div class="key" style="color: oklch(0.606 0.02 214); width: 18px; flex: none; padding-top: 4px">03</div>
+          <div style="font-size: 13px; line-height: 20px; color: oklch(0.502 0.023 214); text-wrap: pretty"><span style="color: oklch(0.228 0.018 214); font-weight: 600">Ohne Bewegung bleibt ein Bild.</span> Bei <span class="code">prefers-reduced-motion</span> und ohne WebGL läuft keine Simulation; es bleibt ein einzelnes, ruhiges Standbild in denselben Token-Farben.</div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

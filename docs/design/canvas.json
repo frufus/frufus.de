@@ -1,0 +1,60 @@
+{
+  "pages": [
+    { "id": "b", "name": "B — Wasserlinie" },
+    { "id": "verworfen", "name": "Verworfen: A und C" }
+  ],
+  "artboards": [
+    { "file": "Main.dc.html", "page": "b", "x": 0, "y": 0, "w": 1200, "h": 760, "title": "Desktop, hell" },
+    { "file": "WasserlinieDark.dc.html", "page": "b", "x": 1300, "y": 0, "w": 1200, "h": 760, "title": "Desktop, dunkel" },
+    { "file": "MainPhone.dc.html", "page": "b", "x": 2600, "y": 0, "w": 390, "h": 844, "title": "Telefon, hell" },
+    { "file": "Tinte.dc.html", "page": "b", "x": 0, "y": 1000, "w": 1200, "h": 940, "title": "Tinte kommt aus Tokens" },
+
+    { "file": "Platte.dc.html", "page": "verworfen", "x": 0, "y": 0, "w": 1200, "h": 760, "title": "A — Platte (hell)" },
+    { "file": "Tropfen.dc.html", "page": "verworfen", "x": 1300, "y": 0, "w": 1200, "h": 760, "title": "C — Tropfen (hell)" },
+    { "file": "PlatteDark.dc.html", "page": "verworfen", "x": 0, "y": 920, "w": 1200, "h": 760, "title": "A — Platte (dunkel)" },
+    { "file": "TropfenDark.dc.html", "page": "verworfen", "x": 1300, "y": 920, "w": 1200, "h": 760, "title": "C — Tropfen (dunkel)" }
+  ],
+  "annotations": [
+    {
+      "id": "note-entscheidung",
+      "page": "b",
+      "x": 0,
+      "y": -360,
+      "w": 1200,
+      "text": "ENTSCHIEDEN: B — WASSERLINIE\n\nKeine Platte. Der Text steht im Wasser, der Lesegrund ist ein Verlauf in Canvas-Farbe, der ausdünnt; eine durchgehende Haarlinie trennt Luft von Wasser. A und C liegen als Beleg auf der zweiten Seite — die Wahl war eine über den Charakter, nicht über die sichere Option.\n\nWas B noch schuldig ist und in die Spec gehört:\n\n— Die Mindestdeckung des Verlaufs ist bis hier geschätzt, nicht gemessen. Sie wird ein eigener Token und gegen den dichtesten Tintenwert geprüft, nicht gegen das Wasser.\n— Der Hero steht auf 56 px am Desktop und 40 px am Telefon. 40 px ist die display-Stufe des Systems; 56 px ist eine Erweiterung darüber, die das Projekt selbst deklariert und begründet.\n— Die Linkzeilen tragen jetzt das Aktionsgewicht des Systems (600, Laufweite 0.02em) statt eines frei gewählten 500ers. Aktionen haben dort ihr eigenes Gewicht, weil die Typo-Rampe an dieser Stelle keine Stufe hat."
+    },
+    {
+      "id": "note-phone",
+      "page": "b",
+      "x": 2600,
+      "y": -360,
+      "w": 640,
+      "text": "TELEFON, 390 × 844\n\nDie Antwort auf die Frage, die das Desktop-Artboard offenlässt: auf 390 px gibt es keine freie rechte Hälfte, an die der Verlauf ausdünnen könnte.\n\nAlso dreht er sich. Er läuft nach unten aus statt nach rechts, der Inhalt sitzt oben, die Tinte atmet im unteren Drittel. Die Wasserlinie bleibt, wo sie war: unter dem Namen, über die volle Breite.\n\nDer Hero fällt auf die 40-px-Stufe des Systems zurück — bei 342 px Textbreite wären 56 px kein Auftritt mehr, sondern ein Umbruch.\n\nKein gezeichneter Status-Balken: den zeichnet das Telefon selbst."
+    },
+    {
+      "id": "note-tinte",
+      "page": "b",
+      "x": 1300,
+      "y": 1000,
+      "w": 1100,
+      "text": "GRUNDLAGE, UNABHÄNGIG VON DER RICHTUNG\n\nDie Tinte bekommt ihre Farben aus Tokens statt aus zwei festen vec3 im Shader. Damit ist der Hintergrund kein Sonderfall des Farbsystems mehr, sondern ein Verbraucher davon — und der Erscheinungswechsel erreicht ihn wie jede andere Fläche.\n\nWas hier noch offen ist:\n\n— das Verhalten ohne WebGL und unter prefers-reduced-motion: ein ruhiges Standbild in denselben Farben, kein leerer Hintergrund\n— die Auflösung der Simulation auf schwachen Geräten: /ink läuft heute mit einem 1440er Dye-Grid und 256er Physik-Grid, was für eine Visitenkarte auf einem Telefon zu viel ist"
+    },
+    {
+      "id": "note-platte",
+      "page": "verworfen",
+      "x": 0,
+      "y": -340,
+      "w": 1200,
+      "text": "A — PLATTE   (verworfen)\n\nEine opake Fläche aus --fds-surface, scharfe Kanten, links aus der Mitte gerückt. Die Zeile ist die Einheit: Titelstreifen 40 px, Linkzeilen 52 px, Fußstreifen 44 px.\n\nDafür sprach: Der Lesegrund ist opak und damit direkt messbar, wie jede andere Fläche im System auch. Nichts neu zu erfinden, nichts zu begründen. Typografie bleibt auf display 40 px.\n\nDagegen sprach, und das gab den Ausschlag: Die Tinte wird zur Tapete hinter einem Kasten. Effekt und Inhalt teilen keine Fläche, sie stehen hintereinander."
+    },
+    {
+      "id": "note-tropfen",
+      "page": "verworfen",
+      "x": 1300,
+      "y": -340,
+      "w": 1200,
+      "text": "C — TROPFEN   (verworfen)\n\nDie Seite reagiert: der Zeiger zieht das Wasser, ein Link unter dem Zeiger setzt einen Tropfen an genau dieser Stelle. Der Ring markiert die Eintrittsstelle.\n\nDafür sprach: das stärkste Bild der drei, und das einzige, in dem der Effekt etwas tut, statt nur zu laufen.\n\nDagegen sprach: die schwächste Lesbarkeitszusage — ein lokaler Scrim schützt nur, was er bedeckt. Die horizontale Linkreihe verlässt die Zeilen-Rhythmik des Systems. Auf Touch gibt es kein Hover, die Grundidee bräuchte dort eine zweite Antwort. Und mit 72 px die größte Abweichung von der Systemrampe.\n\nDie Idee überlebt die Wahl trotzdem: einen Tropfen an der Zeigerposition kann B später bekommen, ohne seine Lesbarkeitszusage aufzugeben."
+    }
+  ],
+  "launch": { "view": "canvas", "page": "b" }
+}

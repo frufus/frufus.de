@@ -1,0 +1,27 @@
+/*
+ * The four lines below are the design system's documented wiring contract.
+ * Changing them is a breaking change that requires an ADR.
+ *
+ * The @source line is not optional: Tailwind v4 skips node_modules during
+ * content detection, so without it the package's own class names are never
+ * generated and every primitive renders unstyled — with no error.
+ */
+@import 'tailwindcss';
+@source '../node_modules/@frufus/design-system/src';
+@import '@frufus/design-system/tokens.css';
+@import '@frufus/design-system/registers.css';
+
+/*
+ * Project-level tokens belong here, below the imports, and may only ADD names.
+ * Redefining an --fds-* value is drift, not theming.
+ */
+
+html {
+  background: var(--fds-canvas);
+  color: var(--fds-ink);
+}
+
+body {
+  margin: 0;
+  font-family: var(--fds-font-sans);
+}

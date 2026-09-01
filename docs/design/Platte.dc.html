@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@200..800&family=Atkinson+Hyperlegible+Mono:wght@200..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+  <style>
+    body { margin: 0; font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: oklch(0.455 0.077 196); text-decoration: none; }
+    a:hover { color: oklch(0.518 0.088 196); }
+    .key { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; line-height: 14px; letter-spacing: 0.12em; font-weight: 500; text-transform: uppercase; }
+    .code { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 16px; }
+    @keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-16px, -28px, 0) scale(1.07); } }
+    .plume { animation: drift 34s ease-in-out infinite alternate; transform-origin: 72% 42%; }
+    .veil { animation: drift 54s ease-in-out infinite alternate-reverse; transform-origin: 58% 52%; }
+    @media (prefers-reduced-motion: reduce) { .plume, .veil { animation: none; } }
+  </style>
+</helmet>
+
+<div style="position: relative; width: 1200px; height: 760px; overflow: hidden; background: oklch(0.985 0.005 214)">
+
+  <svg viewBox="0 0 1200 760" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block">
+    <defs>
+      <filter id="wisp" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.005 0.009" numOctaves="4" seed="11" result="n"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="150" xChannelSelector="R" yChannelSelector="G" result="d"></feDisplacementMap>
+        <feGaussianBlur in="d" stdDeviation="3"></feGaussianBlur>
+      </filter>
+      <filter id="haze" x="-45%" y="-45%" width="190%" height="190%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.003 0.006" numOctaves="5" seed="3" result="n"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="220" xChannelSelector="R" yChannelSelector="G" result="d"></feDisplacementMap>
+        <feGaussianBlur in="d" stdDeviation="10"></feGaussianBlur>
+      </filter>
+      <radialGradient id="core" cx="50%" cy="46%" r="56%">
+        <stop offset="0%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.94"></stop>
+        <stop offset="52%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.46"></stop>
+        <stop offset="100%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="thin" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0.42"></stop>
+        <stop offset="60%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0.18"></stop>
+        <stop offset="100%" stop-color="oklch(0.606 0.02 214)" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="thread" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0"></stop>
+        <stop offset="45%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.5"></stop>
+        <stop offset="100%" stop-color="oklch(0.228 0.018 214)" stop-opacity="0.85"></stop>
+      </linearGradient>
+    </defs>
+
+    <g class="veil" filter="url(#haze)" opacity="0.85">
+      <ellipse cx="905" cy="452" rx="268" ry="212" fill="url(#thin)"></ellipse>
+      <ellipse cx="742" cy="286" rx="164" ry="196" fill="url(#thin)"></ellipse>
+      <ellipse cx="238" cy="612" rx="230" ry="150" fill="url(#thin)"></ellipse>
+    </g>
+
+    <g class="plume" filter="url(#wisp)" opacity="0.92">
+      <rect x="900" y="-48" width="11" height="322" fill="url(#thread)"></rect>
+      <ellipse cx="916" cy="352" rx="116" ry="84" fill="url(#core)"></ellipse>
+      <ellipse cx="836" cy="446" rx="74" ry="58" fill="url(#core)"></ellipse>
+      <ellipse cx="1004" cy="464" rx="63" ry="50" fill="url(#core)"></ellipse>
+      <ellipse cx="944" cy="556" rx="46" ry="36" fill="url(#core)"></ellipse>
+    </g>
+  </svg>
+
+  <div style="position: absolute; left: 88px; top: 108px; width: 592px; height: 544px; display: flex; flex-direction: column; background: oklch(1 0 214); border: 1px solid oklch(0.906 0.011 214)">
+
+    <div style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 24px; border-bottom: 1px solid oklch(0.906 0.011 214)">
+      <div class="key" style="color: oklch(0.502 0.023 214)">frufus.de</div>
+      <div class="key" style="color: oklch(0.606 0.02 214)">Flensburg / Hamburg</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px; padding: 34px 24px 30px">
+      <div style="font-size: 40px; line-height: 44px; letter-spacing: -0.035em; font-weight: 300; color: oklch(0.228 0.018 214)">Nico Rössel</div>
+      <div style="font-size: 17px; line-height: 24px; font-weight: 500; color: oklch(0.502 0.023 214); max-width: 460px; text-wrap: pretty">Software-Entwickler zwischen Flensburg und Hamburg. Den Rest der Zeit Bastler.</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; margin-top: auto">
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; padding: 0 24px; border-top: 1px solid oklch(0.906 0.011 214); background: oklch(0.932 0.037 196)">
+        <div style="display: flex; align-items: baseline; gap: 12px">
+          <div style="font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: 0.02em; color: oklch(0.455 0.077 196)">GitHub</div>
+          <div class="code" style="color: oklch(0.518 0.088 196)">github.com/frufus</div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.455 0.077 196)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5"></path><path d="M6 5h5v5"></path></svg>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; padding: 0 24px; border-top: 1px solid oklch(0.906 0.011 214)">
+        <div style="font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: 0.02em; color: oklch(0.228 0.018 214)">E-Mail</div>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.606 0.02 214)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5"></path><path d="M6 5h5v5"></path></svg>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; padding: 0 24px; border-top: 1px solid oklch(0.906 0.011 214)">
+        <div style="font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: 0.02em; color: oklch(0.228 0.018 214)">LinkedIn</div>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.606 0.02 214)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5"></path><path d="M6 5h5v5"></path></svg>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding: 0 24px; border-top: 1px solid oklch(0.906 0.011 214); background: oklch(0.966 0.007 214)">
+        <div class="key" style="color: oklch(0.502 0.023 214)">Impressum</div>
+        <div style="display: flex; align-items: center; gap: 14px">
+          <div class="key" style="color: oklch(0.228 0.018 214)">DE</div>
+          <div class="key" style="color: oklch(0.606 0.02 214)">EN</div>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="oklch(0.502 0.023 214)" stroke-width="1.25"><circle cx="8" cy="8" r="5.25"></circle><path d="M8 2.75a5.25 5.25 0 0 1 0 10.5z" fill="oklch(0.502 0.023 214)" stroke="none"></path></svg>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 88px; top: 676px; display: flex; align-items: center; gap: 10px">
+    <div class="key" style="color: oklch(0.502 0.023 214)">A — Platte</div>
+    <div class="key" style="color: oklch(0.606 0.02 214)">Hell · Typo bleibt auf display 40 px</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

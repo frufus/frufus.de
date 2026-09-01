@@ -1,0 +1,133 @@
+## 1. The floor, before anything that stands on it
+
+- [ ] 1.1 Write `tools/measure-reading-ground.mjs`: composite the densest ink
+      colour under the reading ground at increasing coverage and report the
+      smallest coverage at which every text colour on the page reaches 4.5:1
+      against the result, in both appearances.
+      **Verified by:** `node tools/measure-reading-ground.mjs` prints one number
+      per appearance and exits non-zero if no coverage below 1.0 satisfies the
+      floor.
+- [ ] 1.2 Write `tests/unit/reading-ground.test.ts`: the committed token value is
+      greater than or equal to what the script reports.
+      **Verified by:** `npm run test -- reading-ground` fails when the token is
+      lowered by one step.
+- [ ] 1.3 Add the two project tokens to `src/style.css` — the reading-ground
+      coverage and the hero step — and assert that neither redefines an `--fds-*`
+      name.
+      **Verified by:** the same run; the assertion fails if a token name matching
+      `--fds-` is declared in project CSS.
+
+## 2. Language, before there is anything to say
+
+- [ ] 2.1 Write `src/locales/de.ts` and `src/locales/en.ts` with every string the
+      page needs, including the accessible names of both switches and the
+      imprint's content.
+      **Verified by:** `tests/unit/locales.test.ts` — the two key sets are equal,
+      and no value is an empty string.
+- [ ] 2.2 Write the language resolution as a pure function: stored choice, else
+      browser preference, else English.
+      **Verified by:** `npm run test -- locales` covers a stored choice, an
+      unreadable store, a German-preferring browser and any other browser.
+- [ ] 2.3 Add the enforcement check for user-facing string literals in templates.
+      **Verified by:** `npm run lint` fails when readable text is added to a
+      template outside a message lookup.
+
+## 3. Appearance, as a pure decision
+
+- [ ] 3.1 Write the appearance resolution as a pure function: stored choice, else
+      system preference; anything other than `light` or `dark` in storage is
+      treated as absent.
+      **Verified by:** `tests/unit/appearance.test.ts` covers all four inputs
+      including a corrupt stored value.
+- [ ] 3.2 Apply the resolved appearance to `data-theme` before first paint, from
+      an inline script in `index.html`.
+      **Verified by:** `tests/e2e/appearance.spec.ts` asserts no frame renders
+      with the wrong appearance after a reload.
+- [ ] 3.3 Add the enforcement check that no component takes an appearance prop.
+      **Verified by:** `npm run lint` fails when a prop named `theme`,
+      `appearance`, `mode` or `isDark` is declared.
+
+## 4. The page, still without a background
+
+- [ ] 4.1 Build the page's markup and layout against a plain canvas-coloured
+      ground: name, sentence, three link rows, imprint control, two switches.
+      **Verified by:** `tests/unit/page.test.ts` — the three links render with
+      the catalogue's labels, and each row's activation area is at least 44 px.
+- [ ] 4.2 Add the reading ground as a layer whose coverage comes from the token,
+      with its axis switching at the breakpoint.
+      **Verified by:** `tests/e2e/reading-ground.spec.ts` samples the rendered
+      ground behind every text element at 390 px and at 1440 px and asserts the
+      floor holds.
+- [ ] 4.3 Wire the imprint to the design system's `Dialog`.
+      **Verified by:** `tests/e2e/imprint.spec.ts` — opening moves focus into the
+      dialog, Escape closes it, and focus returns to the control that opened it.
+- [ ] 4.4 Put explicit placeholders in for the mail address, the LinkedIn URL and
+      the imprint's required details, and write the check that fails while one
+      remains.
+      **Verified by:** `npm run test -- placeholders` fails now, by design, and
+      names all three.
+
+## 5. The simulation, ported and put on tokens
+
+- [ ] 5.1 Copy `src/simulation/` and `src/postprocessing/` from the `ink` project
+      unchanged, and get them building and typechecking here.
+      **Verified by:** `npm run typecheck` and `npm run build` pass with the
+      files present but not yet mounted.
+- [ ] 5.2 Replace the two literal `vec3` in the display shader with uniforms, and
+      feed them from the computed `--fds-canvas`, `--fds-ink-subtle` and
+      `--fds-ink`.
+      **Verified by:** `tests/unit/ink-uniforms.test.ts` — the uniforms hold the
+      parsed token values, and the parse is asserted against a known input.
+- [ ] 5.3 Update the uniforms on an appearance change without recreating the
+      simulation, and read no computed style per frame.
+      **Verified by:** the same test file spies on the style read and asserts it
+      happens on boot and on change only.
+- [ ] 5.4 Add the enforcement check for colour literals in the simulation
+      sources.
+      **Verified by:** `npm run lint` fails when a numeric colour triple is
+      reintroduced into a shader.
+
+## 6. The three degradations
+
+- [ ] 6.1 Draw the still ground from the same tokens, and show it wherever the
+      simulation is not running.
+      **Verified by:** `tests/unit/still-ground.test.ts` — it renders with no
+      WebGL context available.
+- [ ] 6.2 Detect an unavailable or lost WebGL context and fall back without
+      throwing.
+      **Verified by:** `tests/e2e/no-webgl.spec.ts` runs the whole page with
+      WebGL disabled and asserts every content and accessibility assertion from
+      task 4 still holds, and that the console carries no error.
+- [ ] 6.3 Request no animation frame under `prefers-reduced-motion: reduce`, and
+      stop within one frame if the preference changes during a session.
+      **Verified by:** `tests/e2e/reduced-motion.spec.ts` asserts zero animation
+      frames over a sampled interval.
+- [ ] 6.4 Choose grid resolutions and a pixel-ratio cap from the device, with the
+      chosen values documented in the source, and step down or stop when the
+      frame budget is persistently missed.
+      **Verified by:** `tests/unit/sim-budget.test.ts` covers the selection as a
+      pure function; the step-down is asserted by driving the monitor with
+      synthetic frame times.
+- [ ] 6.5 Make the background inert to assistive technology.
+      **Verified by:** `tests/e2e/a11y.spec.ts` asserts the accessibility tree
+      contains no node for it and that the reading order is the specified one.
+
+## 7. The build a person uploads
+
+- [ ] 7.1 Set a relative base and confirm the output loads from a subdirectory.
+      **Verified by:** `tests/e2e/subdirectory.spec.ts` serves `dist/` from a
+      nested path and asserts stylesheet, script and both fonts resolve.
+- [ ] 7.2 Write the build check: no absolute asset path, no external origin, both
+      vendored `woff2` present and no other face referenced.
+      **Verified by:** `npm run test -- build-output` run against a fresh `dist/`.
+
+## 8. Both appearances, both languages, measured
+
+- [ ] 8.1 Run an axe scan against the built page in both appearances and both
+      languages, at phone and desktop widths.
+      **Verified by:** `npm run test:e2e` — zero violations at the levels the
+      design system holds itself to.
+- [ ] 8.2 Assert the layout's promises hold in the language whose sentence wraps
+      to more lines.
+      **Verified by:** `tests/e2e/reading-ground.spec.ts` parameterised over both
+      languages.
