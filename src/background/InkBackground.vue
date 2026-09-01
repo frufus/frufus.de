@@ -67,6 +67,18 @@ watch(appearance, () => {
   if (colours && simulation) simulation.setInkColours(colours.thin, colours.core)
 })
 
+function webglAvailable(): boolean {
+  try {
+    const probe = document.createElement('canvas')
+    const gl = probe.getContext('webgl2') ?? probe.getContext('webgl')
+    if (!gl) return false
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
+  } catch {
+    return false
+  }
+}
+
 function start() {
   const element = canvas.value
   if (!element) return teardown()
@@ -83,6 +95,17 @@ function start() {
     deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     hardwareConcurrency: navigator.hardwareConcurrency,
   })
+
+  /*
+   * Ask on a throwaway canvas first.
+   *
+   * three.js logs an error of its own before throwing when a context cannot be
+   * created, so letting it find out leaves a red line in the console of every
+   * visitor without WebGL — for a case the page handles perfectly. The probe
+   * gets its own canvas because an element can only ever hold one context, and
+   * releases it rather than holding one of the browser's few slots.
+   */
+  if (!webglAvailable()) return teardown()
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas: element, alpha: true, antialias: false })
