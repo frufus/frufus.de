@@ -96,41 +96,63 @@ describe('the mark stands on its own', () => {
   })
 
   it('stays small enough to be free', () => {
-    expect(Buffer.byteLength(svg, 'utf8')).toBeLessThan(2048)
+    /*
+     * Two numbers, because they answer different questions. The drawing is what
+     * has to stay simple — a mark that needs a kilobyte of geometry will not
+     * survive 16 pixels anyway. The file may be larger than the drawing, and
+     * should be: `public/` ships verbatim, so the reasoning travels with it,
+     * and a favicon whose comment is longer than its paths is a good trade.
+     *
+     * The first version of this test measured only the file and failed the day
+     * the comment grew. That is a limit that teaches you to raise limits.
+     */
+    const drawing = svg.replace(/<!--[\s\S]*?-->/g, '')
+
+    expect(Buffer.byteLength(drawing, 'utf8'), 'the drawing itself').toBeLessThan(1400)
+    expect(Buffer.byteLength(svg, 'utf8'), 'the whole file').toBeLessThan(4096)
   })
 })
 
-describe('the drop crosses the waterline, and steps sideways doing it', () => {
+describe('the letter crosses the waterline', () => {
   const line = Number(/<rect class="ink" y="(\d+(?:\.\d+)?)"/.exec(svg)?.[1])
-  const halves = [...svg.matchAll(/<circle[^>]*cx="([\d.]+)"[^>]*cy="([\d.]+)"[^>]*r="([\d.]+)"/g)].map(
-    (m) => ({ cx: Number(m[1]), cy: Number(m[2]), r: Number(m[3]) }),
-  )
+  const strokes = [...svg.matchAll(/<path class="(ink|water)stroke"[^>]*stroke-width="([\d.]+)"[^>]*d="([^"]+)"/g)]
 
-  it('is drawn as two halves of one drop', () => {
-    expect(halves).toHaveLength(2)
-    expect(halves[0].cy).toBe(halves[1].cy)
-    expect(halves[0].r).toBe(halves[1].r)
+  it('draws the same letter twice, once in each half', () => {
+    const above = strokes.filter(([, colour]) => colour === 'ink').map(([, , , d]) => d)
+    const below = strokes.filter(([, colour]) => colour === 'water').map(([, , , d]) => d)
+
+    expect(above.length).toBeGreaterThan(0)
+    expect(below).toEqual(above)
   })
 
-  it('sits astride the line rather than resting above it', () => {
-    /* The first version put the circle mostly above the line and read as a
-       sunrise; the inversion was invisible at 16 px. This holds the correction. */
-    for (const half of halves) {
-      expect(half.cy + half.r - line, 'does not reach into the water').toBeGreaterThan(half.r * 0.6)
-      expect(line - (half.cy - half.r), 'does not rise out of the water').toBeGreaterThan(
-        half.r * 0.6,
-      )
-    }
-  })
-
-  it('displaces the submerged half, so the silhouette catches on itself', () => {
-    /* Without the offset the outline runs straight through and the mark is
-       inert. The refraction is the whole reason it reads at 16 px. */
-    const offset = Math.abs(halves[0].cx - halves[1].cx)
-
-    expect(offset, 'the halves are not displaced').toBeGreaterThan(halves[0].r * 0.4)
-    expect(offset, 'they are displaced so far they no longer read as one drop').toBeLessThan(
-      halves[0].r,
+  it('reaches from above the line to below it', () => {
+    /* The stem has to cross, or the inversion has nothing to happen to. */
+    const ys = strokes.flatMap(([, , , d]) =>
+      [...d.matchAll(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g)].map((m) => Number(m[2])),
     )
+
+    expect(Math.min(...ys), 'nothing rises above the waterline').toBeLessThan(line)
+    expect(Math.max(...ys), 'nothing reaches below the waterline').toBeGreaterThan(line)
+  })
+
+  it('carries far more weight than the page\'s own type', () => {
+    /*
+     * The weight is the whole reason the letter survives 16 px, and it is the
+     * one thing about this mark that is easy to "tidy up" later into something
+     * that looks right at 64 and is a smudge in a tab.
+     */
+    const widths = strokes.map(([, , width]) => Number(width))
+
+    for (const width of widths) expect(width).toBeGreaterThanOrEqual(5)
+  })
+
+  it('keeps the whole busy half of the letter above the line', () => {
+    /* Putting the waterline on the crossbar was tried: the letter read as a
+       hook. The crossbar belongs entirely in the air. */
+    const crossbar = strokes.find(([, , , d]) => d.includes('H'))
+    expect(crossbar, 'no crossbar').toBeDefined()
+
+    const y = Number(/M\s*[\d.]+\s+([\d.]+)/.exec(crossbar![3])?.[1])
+    expect(y).toBeLessThan(line)
   })
 })
