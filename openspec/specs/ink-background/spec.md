@@ -1,10 +1,11 @@
-## Purpose
+# ink-background Specification
 
+## Purpose
 Defines the ink-in-water background: where its colours come from, what it does
 when the appearance changes, and — the part that matters most — what remains
 when the visitor's browser, preferences or hardware cannot support it.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: The simulation's colours come from tokens
 
@@ -109,5 +110,5 @@ never receive focus.
 
 - **WHEN** the page is read in document order
 - **THEN** the background contributes no node
-- **AND** the reading order is the name, the sentence, the links, the imprint
-  control and the two switches
+- **AND** the reading order is the name, the sentence, the links and the two
+  switches

@@ -26,10 +26,18 @@ context: |
     the same defect as a hardcoded colour in a component.
   - LIGHT AND DARK ARE EQUAL RANK. Both appearances are designed and measured,
     including the ink. Changing appearance repaints the background too.
-  - TEXT NEVER SITS ON AN UNMEASURED GROUND. The reading ground's minimum
-    coverage is a token with a measured value, checked against the densest ink
-    the simulation can produce — not against the water. A contrast floor over a
-    moving background is a number, not an impression.
+  - THE TEXT IS COMPOSITED AGAINST THE BACKGROUND, NOT PROTECTED FROM IT. The
+    content layer blends with difference over the simulation, so the ink passes
+    through the letterforms rather than behind a ground. The cost is measured
+    and deliberately accepted: where the backdrop passes through mid grey the
+    text momentarily reaches 1.01:1. It is accepted BECAUSE THE BACKDROP MOVES
+    — the collapse is a state a glyph passes through, not one it rests in.
+  - WHERE THE BACKGROUND STOPS, THE BLEND STOPS. Without WebGL and under
+    `prefers-reduced-motion` the ground is a still image, so the same collapse
+    would be permanent rather than transient and the justification above does
+    not apply. In those states the content renders in the ordinary `--fds-*`
+    ink tokens on the water, where the contrast floors hold as measured values.
+    This is the one place the page owes a number rather than a judgement.
   - THE BACKGROUND IS DECORATION AND MUST BEHAVE LIKE IT. Without WebGL, and
     under `prefers-reduced-motion`, the page is complete and legible; what
     remains is a still image in the same token colours, never an empty surface

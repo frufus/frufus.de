@@ -1,0 +1,77 @@
+import { mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import SitePage from '@/components/SitePage.vue'
+import de from '@/i18n/de'
+import en from '@/i18n/en'
+import { i18n, setLanguage } from '@/i18n'
+import { setBackgroundRunning } from '@/background/state'
+
+function render() {
+  return mount(SitePage, { global: { plugins: [i18n] } })
+}
+
+describe('the page', () => {
+  beforeEach(() => {
+    setLanguage('de')
+    setBackgroundRunning(false)
+  })
+
+  it('shows the name and the sentence from the catalogue', () => {
+    const page = render()
+
+    expect(page.get('h1').text()).toBe(de.person.name)
+    expect(page.get('.site-sentence').text()).toBe(de.person.sentence)
+  })
+
+  it('offers exactly three ways onward, in order', () => {
+    const labels = render()
+      .findAll('.site-link-label')
+      .map((node) => node.text())
+
+    expect(labels).toEqual([de.links.github, de.links.email, de.links.linkedin])
+  })
+
+  it('reaches the mail address through a mailto', () => {
+    const hrefs = render()
+      .findAll('a.site-link')
+      .map((node) => node.attributes('href') ?? '')
+
+    expect(hrefs[1].startsWith('mailto:')).toBe(true)
+  })
+
+  it('rewrites every readable string when the language changes', async () => {
+    const page = render()
+    setLanguage('en')
+    await page.vm.$nextTick()
+
+    expect(page.get('h1').text()).toBe(en.person.name)
+    expect(page.get('.site-sentence').text()).toBe(en.person.sentence)
+    expect(page.get('.site-switch--wide').attributes('aria-label')).toBe(en.language.toGerman)
+  })
+
+  it('names both switches for a reader who cannot see them', () => {
+    const page = render()
+    const names = page.findAll('button[aria-label]').map((node) => node.attributes('aria-label'))
+
+    expect(names).toContain(de.appearance.toDark)
+    expect(names).toContain(de.language.toEnglish)
+  })
+})
+
+describe('the content layer follows the background', () => {
+  it('does not blend while the background is still', () => {
+    setBackgroundRunning(false)
+    expect(render().get('.site-content').attributes('data-blending')).toBe('false')
+  })
+
+  it('blends once the background is running', async () => {
+    const page = render()
+    setBackgroundRunning(true)
+    await page.vm.$nextTick()
+
+    expect(page.get('.site-content').attributes('data-blending')).toBe('true')
+
+    setBackgroundRunning(false)
+  })
+})
