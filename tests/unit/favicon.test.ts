@@ -156,3 +156,40 @@ describe('the letter crosses the waterline', () => {
     expect(y).toBeLessThan(line)
   })
 })
+
+describe('the mark is a file a browser will parse', () => {
+  /*
+   * Every other assertion in this file reads the SVG as text. That is why a
+   * file no browser could render passed all of them: a regex is happy with
+   * malformed XML, and an SVG that fails to parse is not drawn at all - the tab
+   * shows nothing, and nothing anywhere reports why.
+   *
+   * The specific way it failed is worth remembering. The comment explaining
+   * that the colours are transcribed token values named those tokens, and a
+   * token name begins with two hyphens - which XML forbids inside a comment.
+   * The documentation broke the thing it documented.
+   */
+  it('is well-formed XML', () => {
+    // DOMParser is the environment's: these tests already run in jsdom, so the
+    // check uses the same parser a browser would rather than a hand-rolled one.
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+    const error = doc.querySelector('parsererror')
+
+    expect(error?.textContent?.replace(/\s+/g, ' ') ?? null, 'the mark does not parse').toBeNull()
+  })
+
+  it('has an <svg> root a renderer can find', () => {
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+
+    expect(doc.documentElement.nodeName).toBe('svg')
+  })
+
+  it('carries no double hyphen inside a comment', () => {
+    /* The rule XML actually enforces, stated on its own so a failure names the
+       cause rather than leaving a parser message to be interpreted. */
+    for (const [comment] of svg.matchAll(/<!--([\s\S]*?)-->/g)) {
+      const inner = comment.slice(4, -3)
+      expect(inner, 'a comment contains "--", which XML forbids').not.toContain('--')
+    }
+  })
+})

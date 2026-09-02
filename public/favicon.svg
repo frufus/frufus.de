@@ -16,8 +16,13 @@
 
     Colours are the design system's, transcribed rather than referenced: a
     favicon is fetched on its own, with no stylesheet and no custom properties
-    to resolve. --fds-canvas and --fds-ink, per appearance, checked against the
+    to resolve. The canvas and ink tokens, per appearance, checked against the
     package by tests/unit/favicon.test.ts.
+
+    Those two are named here without their leading dashes on purpose. XML
+    forbids a double hyphen inside a comment, and writing them properly made
+    this file unparseable — the browser drew nothing at all, and every test
+    still passed, because they all read the file as text.
   -->
   <style>
     .water { fill: oklch(0.985 0.005 214); }
