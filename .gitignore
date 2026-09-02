@@ -28,3 +28,7 @@ dist-ssr
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# openspec archive leaves its claim behind; a committed lock blocks the next
+# archive for everyone who clones.
+openspec/changes/archive/.openspec-archive.lock
