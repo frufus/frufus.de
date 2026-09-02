@@ -9,7 +9,7 @@ export default {
     location: 'Flensburg / Hamburg',
   },
   person: {
-    name: 'Nico Rössel',
+    name: 'Nico Rößel',
     sentence: 'Software developer between Flensburg and Hamburg. A tinkerer the rest of the time.',
   },
   links: {

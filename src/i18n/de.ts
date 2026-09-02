@@ -8,7 +8,7 @@ export default {
     location: 'Flensburg / Hamburg',
   },
   person: {
-    name: 'Nico Rössel',
+    name: 'Nico Rößel',
     sentence: 'Software-Entwickler zwischen Flensburg und Hamburg. Den Rest der Zeit Bastler.',
   },
   links: {
