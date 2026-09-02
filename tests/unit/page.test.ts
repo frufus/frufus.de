@@ -47,7 +47,7 @@ describe('the page', () => {
 
     expect(page.get('h1').text()).toBe(en.person.name)
     expect(page.get('.site-sentence').text()).toBe(en.person.sentence)
-    expect(page.get('.site-quiet').text()).toBe(en.imprint.open)
+    expect(page.get('.site-switch--wide').attributes('aria-label')).toBe(en.language.toGerman)
   })
 
   it('names both switches for a reader who cannot see them', () => {

@@ -1,9 +1,9 @@
 ## Purpose
 
-Defines what the page shows, in what order a visitor meets it, how the imprint
-is reached, and the one guarantee that everything else on the page is arranged
-around: no readable text ever sits on a ground whose contrast has not been
-measured against the worst case the background can produce.
+Defines what the page shows, in what order a visitor meets it, and how its text
+and its background share one surface: the ink composites through the letterforms
+while it is moving, and the ordinary contrast floors take over the moment it
+stops.
 
 ## ADDED Requirements
 
@@ -106,24 +106,3 @@ pixels.
 - **WHEN** the project builds while any outbound destination is still a
   placeholder
 - **THEN** the placeholder check fails and names the destination that is missing
-
-### Requirement: The imprint is reachable without leaving the page
-
-The imprint SHALL open in a modal dialog built on the platform `dialog` element,
-and SHALL be reachable and dismissable by keyboard alone.
-
-#### Scenario: A visitor opens the imprint
-
-- **WHEN** the imprint control is activated
-- **THEN** a modal dialog opens, focus moves into it, and the rest of the page
-  is inert
-
-#### Scenario: A visitor dismisses the imprint
-
-- **WHEN** Escape is pressed while the dialog is open
-- **THEN** the dialog closes and focus returns to the control that opened it
-
-#### Scenario: The imprint's required details are not yet known
-
-- **WHEN** the project builds while the imprint still contains placeholder text
-- **THEN** the placeholder check fails and names it

@@ -239,14 +239,12 @@ body {
 .site-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--fds-space-4);
   width: 100%;
   margin-top: auto;
   padding-top: var(--fds-space-6);
 }
 
-.site-quiet,
 .site-switch {
   display: inline-flex;
   align-items: center;
@@ -289,41 +287,9 @@ body {
 }
 
 /* The design system's own focus ring, on this project's own controls. */
-.site-quiet:focus-visible,
 .site-switch:focus-visible,
 .site-link:focus-visible {
   outline: var(--fds-focus-width) solid var(--fds-focus);
   outline-offset: var(--fds-focus-offset);
 }
 
-.site-imprint {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fds-space-3);
-}
-
-.site-imprint p {
-  margin: 0;
-}
-
-/*
- * The still ground. The ceiling is this element's opacity, so the measured
- * number and the rendered number are the same number.
- */
-.site-still {
-  opacity: var(--site-still-ink-max);
-  background:
-    radial-gradient(38% 42% at 74% 44%, var(--fds-ink) 0%, transparent 68%),
-    radial-gradient(26% 30% at 62% 66%, var(--fds-ink) 0%, transparent 72%),
-    radial-gradient(30% 26% at 86% 30%, var(--fds-ink) 0%, transparent 74%),
-    radial-gradient(44% 34% at 30% 88%, var(--fds-ink) 0%, transparent 76%);
-}
-
-.site-imprint-heading {
-  font-family: var(--fds-font-mono);
-  font-size: var(--fds-text-key);
-  line-height: var(--fds-leading-key);
-  letter-spacing: var(--fds-tracking-key);
-  text-transform: uppercase;
-  color: var(--fds-ink-muted);
-}

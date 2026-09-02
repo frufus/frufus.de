@@ -159,18 +159,25 @@ missing something, with no way for the visitor to know what.
 appearance, each large enough not to look soft — and it would be the only image
 asset on a page that otherwise ships nothing but text and two subset fonts.
 
-## 7. The imprint is a dialog, not a second page
+## 7. There is no imprint
 
-**Chosen.** The design system's `Dialog` primitive, which is the platform
-`<dialog>` element with `showModal()` — so the focus trap, the inert page,
-Escape and focus restoration are the platform's job, not ours.
+**Chosen.** The page carries none. It was built first — on the design system's
+`Dialog`, so the focus trap, the inert page, Escape and focus restoration were
+the platform's job — and then removed once the site's owner confirmed the page
+is private rather than professional: employed, nothing offered, no advertising.
+The reasoning, the trigger that would bring it back, and the fact that this is a
+legal posture rather than legal advice are recorded in
+`docs/adr/0002-no-imprint.md`, because it governs future content and therefore
+outlives this change.
 
-**Rejected: a second route.** It would introduce a router to a site with one
-screen, and — because deployment is a manual FTP upload — it would need server
-rewrite rules that nobody is going to configure by hand for one page.
+*Rejected: publishing it anyway as the cautious default.* Caution is not free
+here — § 5 DDG wants a ladungsfähige Anschrift, so the price is a permanently
+published home address.
 
-**Rejected: an external link.** The imprint has to be reachable from the page
-itself; sending it elsewhere is what it exists to prevent.
+*Rejected: a second route for it.* Moot now, and it was already the weaker
+option: it would have introduced a router to a one-screen site and needed server
+rewrite rules that nobody configures by hand for a manual FTP upload.
+
 
 ## Risks that depend on something other than our code
 
@@ -182,7 +189,7 @@ itself; sending it elsewhere is what it exists to prevent.
   (ADR-0001). A token value changing under this page requires someone to move
   the pin, which is reviewable. Nothing here defends against a token changing
   *within* a pin, because that cannot happen.
-- **Placeholder content can ship.** The mail address, the LinkedIn URL and the
-  imprint details are unknown at proposal time. Rather than trusting memory,
-  a test fails while a placeholder is still present, so the failure arrives
-  before the upload rather than after it.
+- **Placeholder content can ship.** The mail address and the profile URLs were
+  unknown at proposal time. Rather than trusting memory, the release gate fails
+  while a placeholder is still present, so the failure arrives before the upload
+  rather than after it.

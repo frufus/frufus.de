@@ -18,13 +18,6 @@ export default {
     linkedin: 'LinkedIn',
     opensInNewTab: 'Opens in a new tab',
   },
-  imprint: {
-    open: 'Legal notice',
-    title: 'Legal notice',
-    close: 'Close',
-    responsible: 'Information pursuant to § 5 DDG',
-    contact: 'Contact',
-  },
   appearance: {
     label: 'Appearance',
     toLight: 'Switch to the light appearance',

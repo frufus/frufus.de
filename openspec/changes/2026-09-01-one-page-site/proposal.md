@@ -21,8 +21,8 @@ move are specified separately and owe real numbers. See `design.md`.
 
 ## What Changes
 
-- **New:** the page itself — a name, one sentence, three links, an imprint, and
-  the two switches (appearance, language). One screen, no routing.
+- **New:** the page itself — a name, one sentence, three links and the two
+  switches (appearance, language). One screen, no routing.
 - **New:** `src/simulation/` and `src/postprocessing/`, ported from the `ink`
   project, with the shader's two hardcoded `vec3` replaced by uniforms fed from
   computed `--fds-*` values.
@@ -51,6 +51,9 @@ without the background ever making the text hard to read.
   recorded in the artboards and can arrive later without disturbing anything
   this change builds — but it is not built here, because it has no answer on
   touch and would need its own change to get one.
+- **No imprint.** The page is treated as rein privat: employed author, nothing
+  offered, no advertising. One was built and then removed; the reasoning and the
+  trigger that would bring it back are in `docs/adr/0002-no-imprint.md`.
 - **No analytics, no consent banner, no embeds.** Nothing is fetched from a
   third party, so there is nothing to consent to. This is a property of the
   build, asserted by a test, not a promise in a privacy policy.
@@ -95,7 +98,7 @@ None. This is the project's first change.
 - **Risk — the design system is a moving git dependency.** Pinned to a commit by
   ADR-0001, so it moves only when someone moves it. A token value changing under
   this page is therefore a reviewable event, not a surprise.
-- **Risk — placeholders ship if nobody replaces them.** The mail address, the
-  LinkedIn URL and the imprint's legally required details are not known yet and
-  are represented by explicit placeholders. A test fails while any of them is
-  still in place, so the site cannot be built for release in that state.
+- **Risk — placeholders ship if nobody replaces them.** The mail address and the
+  profile URLs are represented by explicit placeholders until they are known.
+  The release gate fails while any of them is still in place, so the site cannot
+  be released in that state.

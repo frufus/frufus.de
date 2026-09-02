@@ -74,14 +74,12 @@ owes both of them, and this group is what makes that checkable.
       **Verified by:** `tests/e2e/blend.spec.ts` covers boot without WebGL, boot
       under reduced motion, and both transitions mid-session, asserting no frame
       renders blended text over a still ground.
-- [x] 4.4 Wire the imprint to the design system's `Dialog`.
-      **Verified by:** `tests/e2e/imprint.spec.ts` — opening moves focus into the
-      dialog, Escape closes it, and focus returns to the control that opened it.
-- [x] 4.5 Put explicit placeholders in for the mail address, the LinkedIn URL and
-      the imprint's required details, and write the check that fails while one
-      remains.
-      **Verified by:** `npm run test -- placeholders` fails now, by design, and
-      names all three.
+- [~] 4.4 ~~Wire the imprint to the design system's `Dialog`.~~ Built, then
+      removed: the page is treated as rein privat. See ADR-0002.
+- [x] 4.5 Put explicit placeholders in for the mail address and the profile URLs,
+      and write the check that fails while one remains.
+      **Verified by:** `npm run check:release`, against a fixture that still
+      carries placeholders and against this project, which no longer does.
 
 ## 5. The simulation, ported and put on tokens
 
@@ -150,6 +148,11 @@ owes both of them, and this group is what makes that checkable.
 
 ## Deviations, named rather than discovered in the diff
 
+- **4.4 — the imprint was built and then removed.** It shipped as a dialog on
+  the platform's `dialog` element and was taken out once the site's owner
+  confirmed the page is private rather than professional. The reasoning, and the
+  content changes that would bring it back, are in `docs/adr/0002-no-imprint.md`
+  rather than here, because they govern future work rather than this change.
 - **4.5 — the placeholder check is a release gate, not a unit test.** The task
   said `npm run test -- placeholders` and that it would fail by design. A suite
   that is red on purpose stops being a signal: after two days nobody reads which
