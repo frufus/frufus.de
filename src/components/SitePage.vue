@@ -42,34 +42,25 @@
       </ul>
 
       <div class="site-footer">
-        <button type="button" class="site-quiet" @click="imprintOpen = true">
-          {{ t('imprint.open') }}
-        </button>
-
         <div class="site-switches">
           <LanguageSwitch />
           <AppearanceSwitch />
         </div>
       </div>
     </main>
-
-    <ImprintDialog :open="imprintOpen" @update:open="imprintOpen = $event" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppearanceSwitch from '@/components/AppearanceSwitch.vue'
-import ImprintDialog from '@/components/ImprintDialog.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { backgroundRunning } from '@/background/state'
 import { contact } from '@/content'
 
 const { t } = useI18n()
-
-const imprintOpen = ref(false)
 
 /*
  * Three destinations, in the order they are useful: what I build, how to reach

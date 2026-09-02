@@ -13,25 +13,6 @@ import { expect, test } from '@playwright/test'
 const appearances = ['light', 'dark'] as const
 const languages = ['de', 'en'] as const
 
-test.describe('the imprint', () => {
-  test('opens, traps focus, and gives it back', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/')
-
-    const open = page.getByRole('button', { name: /impressum|legal notice/i })
-    await open.click()
-
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await expect(dialog.locator(':focus')).toBeAttached()
-
-    await page.keyboard.press('Escape')
-
-    await expect(dialog).toBeHidden()
-    await expect(open).toBeFocused()
-  })
-})
-
 test.describe('the two switches', () => {
   test('the appearance choice survives a reload with no flash of the other', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })

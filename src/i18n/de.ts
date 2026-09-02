@@ -17,13 +17,6 @@ export default {
     linkedin: 'LinkedIn',
     opensInNewTab: 'Öffnet in einem neuen Tab',
   },
-  imprint: {
-    open: 'Impressum',
-    title: 'Impressum',
-    close: 'Schließen',
-    responsible: 'Angaben gemäß § 5 DDG',
-    contact: 'Kontakt',
-  },
   appearance: {
     label: 'Erscheinung',
     toLight: 'Zur hellen Erscheinung wechseln',

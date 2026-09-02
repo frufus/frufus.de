@@ -50,8 +50,8 @@ and SHALL reference no other face.
 
 ### Requirement: A build carrying a placeholder is not releasable
 
-Where a real value is not yet known — an address, a profile URL, an imprint
-detail — the source SHALL carry an explicit placeholder, and a check SHALL fail
+Where a real value is not yet known — a mail address, a profile URL — the
+source SHALL carry an explicit placeholder, and a check SHALL fail
 while one is present.
 
 #### Scenario: A placeholder remains at build time

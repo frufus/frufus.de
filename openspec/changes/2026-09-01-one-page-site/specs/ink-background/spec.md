@@ -109,5 +109,5 @@ never receive focus.
 
 - **WHEN** the page is read in document order
 - **THEN** the background contributes no node
-- **AND** the reading order is the name, the sentence, the links, the imprint
-  control and the two switches
+- **AND** the reading order is the name, the sentence, the links and the two
+  switches

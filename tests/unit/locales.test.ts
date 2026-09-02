@@ -41,7 +41,7 @@ describe('the two catalogues are peers', () => {
   it('says something different in each language where it should', () => {
     // Proper nouns are shared; the sentence is the thing that is written twice.
     expect(de.person.sentence).not.toBe(en.person.sentence)
-    expect(de.imprint.open).not.toBe(en.imprint.open)
+    expect(de.appearance.toDark).not.toBe(en.appearance.toDark)
   })
 })
 

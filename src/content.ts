@@ -17,23 +17,10 @@ export const contact = {
   linkedin: 'https://www.linkedin.com/in/nicoroessel',
 } as const
 
-/**
- * The details § 5 DDG requires. They are values rather than messages: an
- * address is not translated, it is transcribed.
- */
-export const imprint = {
-  name: 'Nico Rößel',
-  street: '[redacted]',
-  city: '[redacted]',
-  country: 'Deutschland',
-  email: 'hi@frufus.de',
-} as const
-
 /** Every value the release gate has to look at, flattened to dotted paths. */
-export const placeholderCandidates: ReadonlyArray<readonly [string, string]> = [
-  ...Object.entries(contact).map(([key, value]) => [`contact.${key}`, value] as const),
-  ...Object.entries(imprint).map(([key, value]) => [`imprint.${key}`, value] as const),
-]
+export const placeholderCandidates: ReadonlyArray<readonly [string, string]> = Object.entries(
+  contact,
+).map(([key, value]) => [`contact.${key}`, value] as const)
 
 /** The same answer the release gate gives, available to the running page. */
 export function remainingPlaceholders(): string[] {

@@ -169,7 +169,7 @@ asset on a page that otherwise ships nothing but text and two subset fonts.
   (ADR-0001). A token value changing under this page requires someone to move
   the pin, which is reviewable. Nothing here defends against a token changing
   *within* a pin, because that cannot happen.
-- **Placeholder content can ship.** The mail address, the LinkedIn URL and the
-  imprint details are unknown at proposal time. Rather than trusting memory,
-  a test fails while a placeholder is still present, so the failure arrives
-  before the upload rather than after it.
+- **Placeholder content can ship.** The mail address and the profile URLs were
+  unknown at proposal time. Rather than trusting memory, the release gate fails
+  while a placeholder is still present, so the failure arrives before the upload
+  rather than after it.

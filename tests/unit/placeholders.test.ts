@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 
 import { describe, expect, it } from 'vitest'
 
-import { contact, imprint, remainingPlaceholders } from '@/content'
+import { contact, remainingPlaceholders } from '@/content'
 
 const root = process.cwd()
 
@@ -54,12 +54,5 @@ describe('the values a visitor is sent to', () => {
 
   it('carries an address that can actually receive mail', () => {
     expect(contact.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
-    expect(imprint.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
-  })
-
-  it('has the imprint details § 5 DDG asks for', () => {
-    for (const [key, value] of Object.entries(imprint)) {
-      expect(value.trim(), `imprint.${key} is empty`).not.toBe('')
-    }
   })
 })
