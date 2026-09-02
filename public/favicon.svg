@@ -1,16 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <!--
-    The drop crossing the waterline — and stepping sideways as it does, the way
-    a stick in a glass of water looks broken at the surface.
+    An f crossing the waterline, inverting as it does: dark on water above,
+    light on ink below.
 
-    The inversion alone was legible but inert: a circle cut in half by a line
-    reads as a sunrise. Displacing the submerged half makes the two halves catch
-    on each other, which is both livelier and easier to recognise at 16 pixels,
-    because the silhouette's edge no longer runs straight through.
+    The earlier note in this project rejected a letterform on the grounds that
+    an "f" at 16 pixels is four legible pixels of stroke. That was a prediction,
+    and rendering it disproved it — at this weight the letter holds. What the
+    prediction got right was the weight: at the stroke width of the site's own
+    display step it would have been a smudge, so the mark carries a much heavier
+    one than the page's typography ever does.
 
-    Deliberately not a letterform - an "f" at this size is four legible pixels
-    of stroke. And deliberately no falling thread: any round shape with a stem
-    on top stops being a drop and becomes a cherry.
+    The waterline sits below the crossbar, so the whole busy half of the letter
+    stays intact above it and only the stem crosses. Putting the line on the
+    crossbar was tried and read as a hook rather than an f.
 
     Colours are the design system's, transcribed rather than referenced: a
     favicon is fetched on its own, with no stylesheet and no custom properties
@@ -20,18 +22,31 @@
   <style>
     .water { fill: oklch(0.985 0.005 214); }
     .ink { fill: oklch(0.228 0.018 214); }
+    .waterstroke { stroke: oklch(0.985 0.005 214); fill: none; }
+    .inkstroke { stroke: oklch(0.228 0.018 214); fill: none; }
     @media (prefers-color-scheme: dark) {
       .water { fill: oklch(0.132 0.013 214); }
       .ink { fill: oklch(0.966 0.007 214); }
+      .waterstroke { stroke: oklch(0.132 0.013 214); }
+      .inkstroke { stroke: oklch(0.966 0.007 214); }
     }
   </style>
 
   <rect class="water" width="32" height="32"/>
-  <rect class="ink" y="17" width="32" height="15"/>
+  <rect class="ink" y="18" width="32" height="14"/>
 
-  <clipPath id="air"><rect x="0" y="0" width="32" height="17"/></clipPath>
-  <clipPath id="sea"><rect x="0" y="17" width="32" height="15"/></clipPath>
+  <clipPath id="air"><rect x="0" y="0" width="32" height="18"/></clipPath>
+  <clipPath id="sea"><rect x="0" y="18" width="32" height="14"/></clipPath>
 
-  <circle class="ink" cx="13.4" cy="16" r="8.6" clip-path="url(#air)"/>
-  <circle class="water" cx="18.6" cy="16" r="8.6" clip-path="url(#sea)"/>
+  <g clip-path="url(#air)">
+    <path class="inkstroke" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"
+          d="M 21.8 5.4 C 17.2 4.2, 15.9 6.6, 15.9 10.2 L 15.9 27.4"/>
+    <path class="inkstroke" stroke-width="5.2" d="M 8.6 13.6 H 23.2"/>
+  </g>
+
+  <g clip-path="url(#sea)">
+    <path class="waterstroke" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"
+          d="M 21.8 5.4 C 17.2 4.2, 15.9 6.6, 15.9 10.2 L 15.9 27.4"/>
+    <path class="waterstroke" stroke-width="5.2" d="M 8.6 13.6 H 23.2"/>
+  </g>
 </svg>
