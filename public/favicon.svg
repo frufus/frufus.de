@@ -1,15 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <!--
-    The drop crossing the waterline, inverting as it does.
+    The drop crossing the waterline — and stepping sideways as it does, the way
+    a stick in a glass of water looks broken at the surface.
 
-    It is the page's own idea at 16 pixels: above the line the ink is dark on
-    water, below it the water is light on ink. Deliberately not a letterform -
-    an "f" at this size is a smudge, while two half-tones divided by one line
-    still read as a mark.
+    The inversion alone was legible but inert: a circle cut in half by a line
+    reads as a sunrise. Displacing the submerged half makes the two halves catch
+    on each other, which is both livelier and easier to recognise at 16 pixels,
+    because the silhouette's edge no longer runs straight through.
+
+    Deliberately not a letterform - an "f" at this size is four legible pixels
+    of stroke. And deliberately no falling thread: any round shape with a stem
+    on top stops being a drop and becomes a cherry.
 
     Colours are the design system's, transcribed rather than referenced: a
     favicon is fetched on its own, with no stylesheet and no custom properties
-    to resolve. --fds-canvas and --fds-ink, per appearance.
+    to resolve. --fds-canvas and --fds-ink, per appearance, checked against the
+    package by tests/unit/favicon.test.ts.
   -->
   <style>
     .water { fill: oklch(0.985 0.005 214); }
@@ -24,8 +30,8 @@
   <rect class="ink" y="17" width="32" height="15"/>
 
   <clipPath id="air"><rect x="0" y="0" width="32" height="17"/></clipPath>
-  <clipPath id="water"><rect x="0" y="17" width="32" height="15"/></clipPath>
+  <clipPath id="sea"><rect x="0" y="17" width="32" height="15"/></clipPath>
 
-  <circle class="ink" cx="16" cy="16" r="9.5" clip-path="url(#air)"/>
-  <circle class="water" cx="16" cy="16" r="9.5" clip-path="url(#water)"/>
+  <circle class="ink" cx="13.4" cy="16" r="8.6" clip-path="url(#air)"/>
+  <circle class="water" cx="18.6" cy="16" r="8.6" clip-path="url(#sea)"/>
 </svg>

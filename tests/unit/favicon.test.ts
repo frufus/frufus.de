@@ -100,20 +100,37 @@ describe('the mark stands on its own', () => {
   })
 })
 
-describe('the drop actually crosses the waterline', () => {
-  it('has the circle astride the line rather than resting above it', () => {
-    /* The first version put the circle mostly above the line and the inversion
-       was invisible at 16 px. This holds the correction. */
-    const line = Number(/<rect class="ink" y="(\d+(?:\.\d+)?)"/.exec(svg)?.[1])
-    const centre = Number(/<circle[^>]*cy="(\d+(?:\.\d+)?)"/.exec(svg)?.[1])
-    const radius = Number(/<circle[^>]*r="(\d+(?:\.\d+)?)"/.exec(svg)?.[1])
+describe('the drop crosses the waterline, and steps sideways doing it', () => {
+  const line = Number(/<rect class="ink" y="(\d+(?:\.\d+)?)"/.exec(svg)?.[1])
+  const halves = [...svg.matchAll(/<circle[^>]*cx="([\d.]+)"[^>]*cy="([\d.]+)"[^>]*r="([\d.]+)"/g)].map(
+    (m) => ({ cx: Number(m[1]), cy: Number(m[2]), r: Number(m[3]) }),
+  )
 
-    expect(Number.isFinite(line + centre + radius)).toBe(true)
+  it('is drawn as two halves of one drop', () => {
+    expect(halves).toHaveLength(2)
+    expect(halves[0].cy).toBe(halves[1].cy)
+    expect(halves[0].r).toBe(halves[1].r)
+  })
 
-    const below = centre + radius - line
-    const above = line - (centre - radius)
+  it('sits astride the line rather than resting above it', () => {
+    /* The first version put the circle mostly above the line and read as a
+       sunrise; the inversion was invisible at 16 px. This holds the correction. */
+    for (const half of halves) {
+      expect(half.cy + half.r - line, 'does not reach into the water').toBeGreaterThan(half.r * 0.6)
+      expect(line - (half.cy - half.r), 'does not rise out of the water').toBeGreaterThan(
+        half.r * 0.6,
+      )
+    }
+  })
 
-    expect(below, 'the circle does not reach into the water').toBeGreaterThan(radius * 0.6)
-    expect(above, 'the circle does not rise out of the water').toBeGreaterThan(radius * 0.6)
+  it('displaces the submerged half, so the silhouette catches on itself', () => {
+    /* Without the offset the outline runs straight through and the mark is
+       inert. The refraction is the whole reason it reads at 16 px. */
+    const offset = Math.abs(halves[0].cx - halves[1].cx)
+
+    expect(offset, 'the halves are not displaced').toBeGreaterThan(halves[0].r * 0.4)
+    expect(offset, 'they are displaced so far they no longer read as one drop').toBeLessThan(
+      halves[0].r,
+    )
   })
 })
