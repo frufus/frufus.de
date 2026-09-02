@@ -1,59 +1,63 @@
 {
   "pages": [
-    { "id": "b", "name": "B — Wasserlinie" },
-    { "id": "verworfen", "name": "Verworfen: A und C" }
+    { "id": "b", "name": "B — Tinte durch die Schrift" },
+    { "id": "verworfen", "name": "Vorstufen und Verworfenes" }
   ],
   "artboards": [
-    { "file": "Main.dc.html", "page": "b", "x": 0, "y": 0, "w": 1200, "h": 760, "title": "Desktop, hell" },
-    { "file": "WasserlinieDark.dc.html", "page": "b", "x": 1300, "y": 0, "w": 1200, "h": 760, "title": "Desktop, dunkel" },
-    { "file": "MainPhone.dc.html", "page": "b", "x": 2600, "y": 0, "w": 390, "h": 844, "title": "Telefon, hell" },
-    { "file": "Tinte.dc.html", "page": "b", "x": 0, "y": 1000, "w": 1200, "h": 940, "title": "Tinte kommt aus Tokens" },
+    { "file": "Blend.dc.html", "page": "b", "x": 0, "y": 0, "w": 1200, "h": 760, "title": "Hell" },
+    { "file": "BlendDark.dc.html", "page": "b", "x": 1300, "y": 0, "w": 1200, "h": 760, "title": "Dunkel — dieselbe Inhaltsebene" },
+    { "file": "Tinte.dc.html", "page": "b", "x": 0, "y": 920, "w": 1200, "h": 940, "title": "Tinte kommt aus Tokens" },
 
-    { "file": "Platte.dc.html", "page": "verworfen", "x": 0, "y": 0, "w": 1200, "h": 760, "title": "A — Platte (hell)" },
-    { "file": "Tropfen.dc.html", "page": "verworfen", "x": 1300, "y": 0, "w": 1200, "h": 760, "title": "C — Tropfen (hell)" },
-    { "file": "PlatteDark.dc.html", "page": "verworfen", "x": 0, "y": 920, "w": 1200, "h": 760, "title": "A — Platte (dunkel)" },
-    { "file": "TropfenDark.dc.html", "page": "verworfen", "x": 1300, "y": 920, "w": 1200, "h": 760, "title": "C — Tropfen (dunkel)" }
+    { "file": "Main.dc.html", "page": "verworfen", "x": 0, "y": 0, "w": 1200, "h": 760, "title": "Verlauf — 93 % nötig" },
+    { "file": "Maske.dc.html", "page": "verworfen", "x": 1300, "y": 0, "w": 1200, "h": 760, "title": "Maske — verworfen" },
+    { "file": "WasserlinieDark.dc.html", "page": "verworfen", "x": 2600, "y": 0, "w": 1200, "h": 760, "title": "Verlauf, dunkel" },
+    { "file": "MainPhone.dc.html", "page": "verworfen", "x": 3900, "y": 0, "w": 390, "h": 844, "title": "Telefon — Layout gilt weiter" },
+
+    { "file": "Platte.dc.html", "page": "verworfen", "x": 0, "y": 1000, "w": 1200, "h": 760, "title": "A — Platte (hell)" },
+    { "file": "Tropfen.dc.html", "page": "verworfen", "x": 1300, "y": 1000, "w": 1200, "h": 760, "title": "C — Tropfen (hell)" },
+    { "file": "PlatteDark.dc.html", "page": "verworfen", "x": 2600, "y": 1000, "w": 1200, "h": 760, "title": "A — Platte (dunkel)" },
+    { "file": "TropfenDark.dc.html", "page": "verworfen", "x": 3900, "y": 1000, "w": 1200, "h": 760, "title": "C — Tropfen (dunkel)" }
   ],
   "annotations": [
     {
-      "id": "note-entscheidung",
+      "id": "note-blend",
       "page": "b",
       "x": 0,
-      "y": -360,
-      "w": 1200,
-      "text": "ENTSCHIEDEN: B — WASSERLINIE\n\nKeine Platte. Der Text steht im Wasser, der Lesegrund ist ein Verlauf in Canvas-Farbe, der ausdünnt; eine durchgehende Haarlinie trennt Luft von Wasser. A und C liegen als Beleg auf der zweiten Seite — die Wahl war eine über den Charakter, nicht über die sichere Option.\n\nWas B noch schuldig ist und in die Spec gehört:\n\n— Die Mindestdeckung des Verlaufs ist bis hier geschätzt, nicht gemessen. Sie wird ein eigener Token und gegen den dichtesten Tintenwert geprüft, nicht gegen das Wasser.\n— Der Hero steht auf 56 px am Desktop und 40 px am Telefon. 40 px ist die display-Stufe des Systems; 56 px ist eine Erweiterung darüber, die das Projekt selbst deklariert und begründet.\n— Die Linkzeilen tragen jetzt das Aktionsgewicht des Systems (600, Laufweite 0.02em) statt eines frei gewählten 500ers. Aktionen haben dort ihr eigenes Gewicht, weil die Typo-Rampe an dieser Stelle keine Stufe hat."
-    },
-    {
-      "id": "note-phone",
-      "page": "b",
-      "x": 2600,
-      "y": -360,
-      "w": 640,
-      "text": "TELEFON, 390 × 844\n\nDie Antwort auf die Frage, die das Desktop-Artboard offenlässt: auf 390 px gibt es keine freie rechte Hälfte, an die der Verlauf ausdünnen könnte.\n\nAlso dreht er sich. Er läuft nach unten aus statt nach rechts, der Inhalt sitzt oben, die Tinte atmet im unteren Drittel. Die Wasserlinie bleibt, wo sie war: unter dem Namen, über die volle Breite.\n\nDer Hero fällt auf die 40-px-Stufe des Systems zurück — bei 342 px Textbreite wären 56 px kein Auftritt mehr, sondern ein Umbruch.\n\nKein gezeichneter Status-Balken: den zeichnet das Telefon selbst."
+      "y": -420,
+      "w": 2500,
+      "text": "DIE TINTE GEHT DURCH DIE SCHRIFT\n\nKein Lesegrund, keine Maske. Die Inhaltsebene liegt als mix-blend-mode: difference über dem Wasser, mit weißer Quelle — die Schrift rendert als 1 minus Hintergrund. Über hellem Wasser wird sie dunkel, über dunkler Tinte hell, und die Fahne zieht sichtbar durch die Buchstaben.\n\nDAS BEMERKENSWERTE: Die beiden Artboards haben eine BYTE-IDENTISCHE Inhaltsebene. Nur Wasser- und Tintenfarbe unterscheiden sich. Die Inversion erledigt den Erscheinungswechsel für den Text von selbst — ein Quellwert statt zweier Rampen.\n\nWas nicht von selbst geht, ist die Hierarchie: unter difference ist jedes Weiß gleich laut. Abstufung entsteht über die Quellhelligkeit, denn ein grauer Ausgangswert invertiert schwächer. Der Name steht auf 1.0, der Satz auf 0.8, die Mono-Labels auf 0.66, die Haarlinien auf 0.28. Das ist eine eigene kleine Rampe — die Ink-Rampe des Systems bedeutet unter Differenzbildung nichts, weil sie für Farbe auf Fläche gedacht ist, nicht für Farbe gegen Fläche.\n\nBEWUSST IN KAUF GENOMMEN: Bei mittlerem Grau im Hintergrund fällt der Kontrast auf 1,01:1 — die Schrift verschwindet. Gemessen, nicht geschätzt. Das ist als Durchgangszustand akzeptiert: der Hintergrund bewegt sich, die Stelle wandert weiter.\n\nDaraus folgt aber eins, und das ist keine Meinung, sondern dasselbe Argument zu Ende gedacht: WO DER HINTERGRUND STEHENBLEIBT, GILT DIE BEGRÜNDUNG NICHT MEHR. Ohne WebGL und unter prefers-reduced-motion ist das Standbild statisch, ein Zusammenbruch dort wäre dauerhaft. Dort blendet die Schrift nicht, sondern steht in den normalen Ink-Tokens auf dem Wasser."
     },
     {
       "id": "note-tinte",
       "page": "b",
       "x": 1300,
-      "y": 1000,
+      "y": 920,
       "w": 1100,
-      "text": "GRUNDLAGE, UNABHÄNGIG VON DER RICHTUNG\n\nDie Tinte bekommt ihre Farben aus Tokens statt aus zwei festen vec3 im Shader. Damit ist der Hintergrund kein Sonderfall des Farbsystems mehr, sondern ein Verbraucher davon — und der Erscheinungswechsel erreicht ihn wie jede andere Fläche.\n\nWas hier noch offen ist:\n\n— das Verhalten ohne WebGL und unter prefers-reduced-motion: ein ruhiges Standbild in denselben Farben, kein leerer Hintergrund\n— die Auflösung der Simulation auf schwachen Geräten: /ink läuft heute mit einem 1440er Dye-Grid und 256er Physik-Grid, was für eine Visitenkarte auf einem Telefon zu viel ist"
+      "text": "GRUNDLAGE, UNABHÄNGIG VON DER RICHTUNG\n\nDie Tinte bekommt ihre Farben aus Tokens statt aus zwei festen vec3 im Shader. Das gilt weiter und ist von der Blend-Entscheidung unberührt.\n\nKorrektur aus der Messung: --fds-ink-subtle ist KEIN Textwert. Es erreicht im Hellen 3,67:1 auf blankem Wasser und trägt die Nicht-Text-Grenze von 3:1 — es hat denselben Wert wie --fds-border-strong. In der geblendeten Ebene spielt das keine Rolle mehr, wohl aber im Standbild-Zustand, wo die normalen Tokens gelten."
     },
     {
-      "id": "note-platte",
+      "id": "note-vorstufen",
       "page": "verworfen",
       "x": 0,
-      "y": -340,
-      "w": 1200,
-      "text": "A — PLATTE   (verworfen)\n\nEine opake Fläche aus --fds-surface, scharfe Kanten, links aus der Mitte gerückt. Die Zeile ist die Einheit: Titelstreifen 40 px, Linkzeilen 52 px, Fußstreifen 44 px.\n\nDafür sprach: Der Lesegrund ist opak und damit direkt messbar, wie jede andere Fläche im System auch. Nichts neu zu erfinden, nichts zu begründen. Typografie bleibt auf display 40 px.\n\nDagegen sprach, und das gab den Ausschlag: Die Tinte wird zur Tapete hinter einem Kasten. Effekt und Inhalt teilen keine Fläche, sie stehen hintereinander."
+      "y": -420,
+      "w": 2500,
+      "text": "VORSTUFEN — das Protokoll, nicht die Richtung\n\nOBERE REIHE, die Versuche, den Hintergrund zu bändigen:\n\nVERLAUF. Der erste Entwurf. Die Messung hat ihn erledigt: der schlechteste Fall unter einer Glyphe ist der dichteste Tintenkern, im Hellen also --fds-ink — dieselbe Farbe wie der Text. Nötig wären 93 % Deckung gewesen, getrieben vom Fokusring im Dunkeln. Das ist eine Platte ohne Kante.\n\nMASKE. Der zweite Versuch: die Farbdichte über der Lesespalte auf null klemmen, damit der Hintergrund dort bekannt ist. Hätte funktioniert und war messbar sauber — sah aber aus wie ein Loch in der Tinte, und genau das war der Einwand. Verworfen.\n\nAuch geprüft und nicht gebaut: backdrop-filter: brightness als Helligkeitsklemme. Doppelt so viel überlebende Tintenstruktur wie der Verlauf (12,3 von 100 statt 6,5), aber immer noch ein Schleier.\n\nTELEFON. Das Layout gilt weiter — Inhalt oben, Tinte im unteren Drittel, Hero zurück auf die 40-px-Stufe. Nur sein Lesegrund ist durch die Blend-Ebene ersetzt.\n\nUNTERE REIHE: die beiden Richtungen, die schon vor der Messung ausgeschieden sind."
     },
     {
-      "id": "note-tropfen",
+      "id": "note-platte-alt",
+      "page": "verworfen",
+      "x": 0,
+      "y": 1830,
+      "w": 1200,
+      "text": "A — PLATTE\n\nOpake Fläche, scharfe Kanten, die Zeile als Einheit. Verworfen, weil die Tinte zur Tapete hinter einem Kasten wird.\n\nNachtrag nach der Messung: A war ehrlicher, als ich ihm zugestanden habe. Ein Verlauf bei 93 % Deckung ist dasselbe Bild ohne Kante — A hat wenigstens nicht so getan, als wäre er etwas anderes."
+    },
+    {
+      "id": "note-tropfen-alt",
       "page": "verworfen",
       "x": 1300,
-      "y": -340,
+      "y": 1830,
       "w": 1200,
-      "text": "C — TROPFEN   (verworfen)\n\nDie Seite reagiert: der Zeiger zieht das Wasser, ein Link unter dem Zeiger setzt einen Tropfen an genau dieser Stelle. Der Ring markiert die Eintrittsstelle.\n\nDafür sprach: das stärkste Bild der drei, und das einzige, in dem der Effekt etwas tut, statt nur zu laufen.\n\nDagegen sprach: die schwächste Lesbarkeitszusage — ein lokaler Scrim schützt nur, was er bedeckt. Die horizontale Linkreihe verlässt die Zeilen-Rhythmik des Systems. Auf Touch gibt es kein Hover, die Grundidee bräuchte dort eine zweite Antwort. Und mit 72 px die größte Abweichung von der Systemrampe.\n\nDie Idee überlebt die Wahl trotzdem: einen Tropfen an der Zeigerposition kann B später bekommen, ohne seine Lesbarkeitszusage aufzugeben."
+      "text": "C — TROPFEN\n\nDer Zeiger zieht das Wasser, ein Link darunter setzt einen Tropfen. Stärkstes Bild, schwächste Zusage, kein Hover auf Touch.\n\nDie Idee überlebt die Wahl: einen Tropfen an der Zeigerposition kann die gewählte Richtung später bekommen — die Blend-Ebene stört sich nicht daran, wo die Tinte herkommt."
     }
   ],
   "launch": { "view": "canvas", "page": "b" }

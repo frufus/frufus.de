@@ -1,10 +1,11 @@
-## Purpose
+# build-output Specification
 
+## Purpose
 Defines what `npm run build` has to produce for a deployment that is a person
 copying a directory onto a server over FTP — no build step on the host, no
 rewrite rules, no environment.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: The built directory works wherever it is uploaded
 
@@ -50,8 +51,8 @@ and SHALL reference no other face.
 
 ### Requirement: A build carrying a placeholder is not releasable
 
-Where a real value is not yet known — an address, a profile URL, an imprint
-detail — the source SHALL carry an explicit placeholder, and a check SHALL fail
+Where a real value is not yet known — a mail address, a profile URL — the
+source SHALL carry an explicit placeholder, and a check SHALL fail
 while one is present.
 
 #### Scenario: A placeholder remains at build time
