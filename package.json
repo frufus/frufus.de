@@ -16,7 +16,7 @@
     "check:release": "node tools/check-placeholders.mjs && node tools/check-build.mjs"
   },
   "dependencies": {
-    "@frufus/design-system": "github:frufus/design-system#76c3312f9b3621f16b2f2f6ff62f9de064056c25",
+    "@frufus/design-system": "github:frufus/design-system#9b0eca2ebc5bf140a190f5a00f5c76ac76fb2cc3",
     "@tailwindcss/vite": "^4.3.3",
     "tailwindcss": "^4.3.3",
     "three": "^0.185.1",
