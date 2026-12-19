@@ -8,7 +8,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { appearance } from '@/appearance/useAppearance'
 import { webglAvailable } from '@/background/capability'
-import { setBackgroundRunning } from '@/background/state'
+import { backgroundLost, setBackgroundLost, setBackgroundRunning } from '@/background/state'
 import { chooseLevel, isOverBudget, LEVELS, stepDown } from '@/background/budget'
 import { entryFor, nextDropDelay, placeDrop, TOP_ENTRY, type Span } from '@/background/dropPlacement'
 import { readInkColours } from '@/background/inkColours'
@@ -45,6 +45,16 @@ function teardown() {
   setBackgroundRunning(false)
 }
 
+/*
+ * The same, when the background could not go on rather than was asked to stop:
+ * no context, a lost one, or a device that ran out of budget. That is final for
+ * the visit — the switch disappears with it (MotionSwitch.vue) rather than
+ * offering a start that would fail or stutter the same way again.
+ */
+function giveUp() {
+  teardown()
+  setBackgroundLost(true)
+}
 
 /*
  * Motion off — by the system's reduced-motion setting or by the switch — is not
@@ -55,7 +65,7 @@ function teardown() {
 let alive = false
 
 function begin() {
-  if (motion.value !== 'on' || mounted.value) return
+  if (motion.value !== 'on' || mounted.value || backgroundLost.value) return
   mounted.value = true
   /* The canvas is created by the render above; wait for it to exist. */
   requestAnimationFrame(() => {
@@ -90,12 +100,12 @@ watch(appearance, () => {
 
 function start() {
   const element = canvas.value
-  if (!element) return teardown()
+  if (!element) return giveUp()
 
   /* Colours before context: a background whose ink we cannot name is one we
      should not draw, and the still ground is already correct. */
   const colours = readInkColours(document.documentElement)
-  if (!colours) return teardown()
+  if (!colours) return giveUp()
 
   let level = chooseLevel({
     width: window.innerWidth,
@@ -106,18 +116,18 @@ function start() {
   })
 
   /* Ask on a throwaway canvas first; capability.ts says why. */
-  if (!webglAvailable()) return teardown()
+  if (!webglAvailable()) return giveUp()
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas: element, alpha: true, antialias: false })
   } catch {
-    return teardown()
+    return giveUp()
   }
-  if (!renderer) return teardown()
+  if (!renderer) return giveUp()
 
   const onContextLost = (event: Event) => {
     event.preventDefault()
-    teardown()
+    giveUp()
   }
   element.addEventListener('webglcontextlost', onContextLost)
 
@@ -306,7 +316,7 @@ function start() {
         renderer.setPixelRatio(1)
       } else {
         const next = stepDown(level)
-        if (next === null) return teardown()
+        if (next === null) return giveUp()
         level = next
         build()
         quad.material = simulation.displayMat
