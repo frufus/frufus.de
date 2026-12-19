@@ -58,9 +58,25 @@
    * content does not blend, so ordinary contrast floors apply and the still
    * picture may only hold so much ink before unblended text stops clearing
    * them. Measured by tools/measure-reading-ground.mjs --still: 10.0% in the
-   * light appearance, 7.0% in the dark. The smaller governs both.
+   * light appearance, 7.0% in the dark. Each appearance is drawn to its own
+   * ceiling: the light one no longer waits for the dark. The dark one stays
+   * at its 7%, faint as it is — above it the sentence's grey falls below
+   * 4.5:1 on the ink, and the still state owes that floor.
    */
-  --site-still-ink-max: 0.07;
+  --site-still-ink-light: 0.1;
+  --site-still-ink-dark: 0.07;
+  --site-still-ink-max: var(--site-still-ink-light);
+}
+
+/* The same two selectors the design system's tokens switch on. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --site-still-ink-max: var(--site-still-ink-dark);
+  }
+}
+
+:root[data-theme='dark'] {
+  --site-still-ink-max: var(--site-still-ink-dark);
 }
 
 @media (min-width: 48rem) {
