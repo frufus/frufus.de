@@ -94,6 +94,14 @@ export function nextDropDelay(dropsSoFar: number, random: () => number = Math.ra
 /** Where the simulation's top edge is, in its own units: just above the viewport. */
 export const TOP_ENTRY = 1.02
 
+/*
+ * How far below the line the head is centred, as a fraction of the viewport
+ * height. A head splat is a Gaussian whose visible edge lies about this far
+ * from its centre (splat radius up to 0.0015 in exp(-d²/r)); centred on the
+ * line, its upper half would bloom in the air.
+ */
+export const HEAD_BELOW_LINE = 0.045
+
 export interface Entry {
   /** Where the head is injected, in simulation units (0 bottom, 1 top). */
   head: number
@@ -107,8 +115,8 @@ export interface Entry {
  * The waterline separates air from water, and the sketch's plume blooms where
  * a drop meets water, not at the top of the screen: above the line only a thin
  * thread hangs, the cloud opens beneath it. So the head — all the ink that
- * mushrooms — goes in at the line, and the thread keeps coming from the top edge
- * and sinks down to meet it.
+ * mushrooms — goes in just below the line, and the thread keeps coming from
+ * the top edge and sinks down to meet it.
  *
  * `lineY` is the line's distance from the top of the viewport in CSS pixels, or
  * null where it has not been measured; then both start at the top, as in the
@@ -118,5 +126,6 @@ export function entryFor(lineY: number | null, viewportHeight: number): Entry {
   if (lineY === null || viewportHeight <= 0 || lineY <= 0 || lineY >= viewportHeight) {
     return { head: TOP_ENTRY, thread: TOP_ENTRY }
   }
-  return { head: 1 - lineY / viewportHeight, thread: TOP_ENTRY }
+  const head = 1 - lineY / viewportHeight - HEAD_BELOW_LINE
+  return { head: Math.max(0, head), thread: TOP_ENTRY }
 }

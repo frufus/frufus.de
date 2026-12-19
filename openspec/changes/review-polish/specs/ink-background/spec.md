@@ -174,21 +174,21 @@ offered.
 
 ### Requirement: The ink enters the water at the waterline
 
-A drop's head — the ink that blooms into a cloud — SHALL enter at the height of
-the waterline, measured from the rendered page and measured again on resize.
-Above the line only the thin thread trailing it SHALL appear, entering from the
-top edge.
+A drop's head — the ink that blooms into a cloud — SHALL enter just below the
+waterline, measured from the rendered page and measured again on resize, so
+that the head's visible edge does not rise above the line. Above the line only
+the thin thread trailing it SHALL appear, entering from the top edge.
 
 #### Scenario: A drop falls
 
 - **WHEN** a drop enters
-- **THEN** its head is injected at the waterline's height
+- **THEN** its head is centred below the waterline by its own visible radius
 - **AND** its thread is injected at the top edge
 
 #### Scenario: The window is resized
 
 - **WHEN** the viewport changes height or the line moves with the layout
-- **THEN** the next drop's head enters at the line's new height
+- **THEN** the next drop's head enters below the line's new height
 
 #### Scenario: The line cannot be measured
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   COLUMN_MARGIN,
   entryFor,
+  HEAD_BELOW_LINE,
   LEAN_TOWARD_COLUMN,
   nextDropDelay,
   placeDrop,
@@ -102,7 +103,8 @@ describe('nextDropDelay', () => {
 describe('entryFor', () => {
   it('lets the head enter at the waterline and the thread at the top', () => {
     const entry = entryFor(225, 900)
-    expect(entry.head).toBeCloseTo(0.75)
+    expect(entry.head).toBeCloseTo(0.75 - HEAD_BELOW_LINE)
+    expect(entry.head).toBeLessThan(0.75)
     expect(entry.thread).toBe(TOP_ENTRY)
   })
 

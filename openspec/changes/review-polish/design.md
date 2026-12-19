@@ -163,9 +163,13 @@ injected the whole drop at the top edge, so on a wide screen the head
 mushroomed in the air above the line, cut off by the viewport, and crossed the
 line into the header.
 
-**Chosen.** `entryFor()` puts the head — everything that blooms — at the line's
-height, measured from `[data-waterline]` at start and on resize, and keeps the
-thread entering at the top edge. Above the line there is now at most the thin
+**Chosen.** `entryFor()` puts the head — everything that blooms — just below
+the line, measured from `[data-waterline]` at start and on resize, and keeps the
+thread entering at the top edge. "Just below" is `HEAD_BELOW_LINE`, 4.5 % of
+the viewport height: the head is a Gaussian splat whose visible edge lies about
+that far from its centre. Centred on the line itself (the first version, series
+`linie_*`), the upper half of the fresh head bloomed in the air; offset (series
+`kopf_*`, 1.5 / 4 / 8 s), its top touches the line from below. Above the line there is now at most the thin
 thread; the cloud opens in the water. A missing or off-screen line falls back to
 the top edge.
 
