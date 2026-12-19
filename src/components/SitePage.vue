@@ -14,11 +14,13 @@
         offset: it has to stay on the name's baseline when the sentence, the
         language or the viewport changes its length.
       -->
-      <div class="site-waterline" aria-hidden="true"></div>
+      <div class="site-waterline" aria-hidden="true" data-waterline></div>
 
       <p class="site-sentence">{{ t('person.sentence') }}</p>
 
-      <ul class="site-links">
+      <!-- data-reading-edge: the background measures the column's right edge
+           here, to drop the ink beside the text rather than on it. -->
+      <ul class="site-links" data-reading-edge>
         <li v-for="link in links" :key="link.key">
           <a class="site-link" :href="link.href" target="_blank" rel="noreferrer">
             <span class="site-link-label">{{ t(link.label) }}</span>
