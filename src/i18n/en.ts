@@ -23,6 +23,10 @@ export default {
     toLight: 'Switch to the light appearance',
     toDark: 'Switch to the dark appearance',
   },
+  motion: {
+    pause: 'Pause motion',
+    play: 'Play motion',
+  },
   language: {
     label: 'Language',
     de: 'DE',

@@ -7,10 +7,12 @@ import * as THREE from 'three'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { appearance } from '@/appearance/useAppearance'
+import { webglAvailable } from '@/background/capability'
 import { setBackgroundRunning } from '@/background/state'
 import { chooseLevel, isOverBudget, LEVELS, stepDown } from '@/background/budget'
 import { entryFor, nextDropDelay, placeDrop } from '@/background/dropPlacement'
 import { readInkColours } from '@/background/inkColours'
+import { motion } from '@/motion/useMotion'
 import { FluidSimulation } from '@/simulation/FluidSimulation'
 
 /*
@@ -32,11 +34,6 @@ let simulation: FluidSimulation | null = null
 let frame = 0
 let stop: (() => void) | null = null
 
-const reducedMotion =
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)')
-    : null
-
 function teardown() {
   cancelAnimationFrame(frame)
   stop?.()
@@ -48,37 +45,47 @@ function teardown() {
   setBackgroundRunning(false)
 }
 
-onMounted(() => {
-  /* Reduced motion is not "slower". It is no frames at all. */
-  if (reducedMotion?.matches) return
+/*
+ * Motion off — by the system's reduced-motion setting or by the switch — is not
+ * "slower". It is no frames at all: the loop is cancelled, the context released
+ * and the still ground is what remains. Turning it on starts from empty water,
+ * exactly like a first visit.
+ */
+let alive = false
 
+function begin() {
+  if (motion.value !== 'on' || mounted.value) return
   mounted.value = true
   /* The canvas is created by the render above; wait for it to exist. */
-  requestAnimationFrame(() => start())
+  requestAnimationFrame(() => {
+    if (alive && motion.value === 'on' && !renderer) start()
+  })
+}
+
+onMounted(() => {
+  alive = true
+  begin()
 })
 
-onBeforeUnmount(teardown)
-
-reducedMotion?.addEventListener('change', (event) => {
-  if (event.matches) teardown()
+onBeforeUnmount(() => {
+  alive = false
+  teardown()
 })
+
+watch(
+  motion,
+  (value) => {
+    if (!alive) return
+    if (value === 'off') teardown()
+    else begin()
+  },
+  { flush: 'sync' },
+)
 
 watch(appearance, () => {
   const colours = simulation && canvas.value ? readInkColours(document.documentElement) : null
   if (colours && simulation) simulation.setInkColours(colours.thin, colours.core)
 })
-
-function webglAvailable(): boolean {
-  try {
-    const probe = document.createElement('canvas')
-    const gl = probe.getContext('webgl2') ?? probe.getContext('webgl')
-    if (!gl) return false
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
-  } catch {
-    return false
-  }
-}
 
 function start() {
   const element = canvas.value
@@ -97,15 +104,7 @@ function start() {
     hardwareConcurrency: navigator.hardwareConcurrency,
   })
 
-  /*
-   * Ask on a throwaway canvas first.
-   *
-   * three.js logs an error of its own before throwing when a context cannot be
-   * created, so letting it find out leaves a red line in the console of every
-   * visitor without WebGL — for a case the page handles perfectly. The probe
-   * gets its own canvas because an element can only ever hold one context, and
-   * releases it rather than holding one of the browser's few slots.
-   */
+  /* Ask on a throwaway canvas first; capability.ts says why. */
   if (!webglAvailable()) return teardown()
 
   try {

@@ -353,6 +353,14 @@ body {
   gap: var(--fds-space-2);
 }
 
+/* Two icon switches side by side already have 28px of air between their
+   glyphs from their own targets; the row's gap on top of that made the icons
+   sit further apart than the language switch sits from the first of them. The
+   targets touch instead of overlapping, and each keeps its full size. */
+.site-switch:not(.site-switch--wide) + .site-switch:not(.site-switch--wide) {
+  margin-inline-start: calc(-1 * var(--fds-space-2));
+}
+
 /* The design system's own focus ring, on this project's own controls. */
 .site-switch:focus-visible,
 .site-link:focus-visible {
