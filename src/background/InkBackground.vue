@@ -9,6 +9,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { appearance } from '@/appearance/useAppearance'
 import { setBackgroundRunning } from '@/background/state'
 import { chooseLevel, isOverBudget, LEVELS, stepDown } from '@/background/budget'
+import { entryFor, nextDropDelay, placeDrop } from '@/background/dropPlacement'
 import { readInkColours } from '@/background/inkColours'
 import { FluidSimulation } from '@/simulation/FluidSimulation'
 
@@ -139,6 +140,8 @@ function start() {
     if (!renderer || !simulation) return
     renderer.setSize(window.innerWidth, window.innerHeight)
     simulation.splatMat.uniforms.u_aspectRatio.value = window.innerWidth / window.innerHeight
+    measureReadingEdge()
+    measureWaterline()
   }
   window.addEventListener('resize', onResize)
 
@@ -168,12 +171,35 @@ function start() {
   const drops: Drop[] = []
   let clock = 0
   let nextDrop = 0.4
+  let dropsSoFar = 0
+
+  /*
+   * The reading column's right edge, measured from the rendered page rather
+   * than assumed, and measured again on resize. Null below 48rem, where the
+   * column is the whole width and a drop crossing the text is the concept.
+   * Read here and on resize only: a layout read inside the frame loop would
+   * force a reflow every frame.
+   */
+  const wideQuery = window.matchMedia('(min-width: 48rem)')
+  let readingEdge: number | null = null
+  const measureReadingEdge = () => {
+    const column = document.querySelector('[data-reading-edge]')
+    readingEdge = wideQuery.matches && column ? column.getBoundingClientRect().right : null
+  }
+  measureReadingEdge()
+
+  /* The waterline, measured the same way and for the same reason. */
+  let entry = entryFor(null, window.innerHeight)
+  const measureWaterline = () => {
+    const line = document.querySelector('[data-waterline]')
+    entry = entryFor(line ? line.getBoundingClientRect().top : null, window.innerHeight)
+  }
+  measureWaterline()
 
   const spawn = () => {
-    const direction = Math.random() < 0.5 ? -1 : 1
-    const drift = direction * (0.2 + Math.random() * 0.35)
+    const { x, drift } = placeDrop({ width: window.innerWidth, readingEdge })
     drops.push({
-      x: 0.12 + Math.random() * 0.6 - direction * 0.08,
+      x,
       timer: 0,
       duration: 0.45 + Math.random() * 0.3,
       headDuration: 0.09 + Math.random() * 0.05,
@@ -181,6 +207,7 @@ function start() {
       size: 0.0006 + Math.random() * 0.0005,
       drift,
     })
+    dropsSoFar += 1
   }
 
   /* --- the loop -------------------------------------------------------- */
@@ -239,10 +266,9 @@ function start() {
 
     if (clock > nextDrop) {
       spawn()
-      nextDrop = clock + 9 + Math.random() * 7
+      nextDrop = clock + nextDropDelay(dropsSoFar)
     }
 
-    const entry = 1.02
     for (let i = drops.length - 1; i >= 0; i--) {
       const drop = drops[i]
       drop.timer += delta
@@ -258,7 +284,7 @@ function start() {
         for (let k = 0; k < 2; k++) {
           simulation.splat(
             x + (Math.random() - 0.5) * 0.012,
-            entry + (Math.random() - 0.5) * 0.006,
+            entry.head + (Math.random() - 0.5) * 0.006,
             (lateral + (Math.random() - 0.5) * 1.6) * delta,
             -drop.strength * (0.8 + Math.random() * 0.4) * delta,
             new THREE.Vector3(0.35, 0.35, 0.35),
@@ -269,7 +295,7 @@ function start() {
         const fade = 1 - (drop.timer - drop.headDuration) / (drop.duration - drop.headDuration)
         simulation.splat(
           x + (Math.random() - 0.5) * 0.002,
-          entry,
+          entry.thread,
           (lateral * 0.3 + (Math.random() - 0.5) * 0.2) * delta,
           -drop.strength * 0.08 * delta,
           new THREE.Vector3(0.22 * fade, 0.22 * fade, 0.22 * fade),
