@@ -32,7 +32,10 @@
               <span class="site-link-label">{{ t(link.label) }}</span>
               <span class="site-link-destination">{{ link.destination }}</span>
             </span>
+            <!-- The arrow says "leaves this site": a mail link opens the mail
+                 program, not a page, so it carries none. -->
             <svg
+              v-if="link.newTab"
               aria-hidden="true"
               focusable="false"
               width="16"
