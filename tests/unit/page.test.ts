@@ -5,7 +5,7 @@ import SitePage from '@/components/SitePage.vue'
 import de from '@/i18n/de'
 import en from '@/i18n/en'
 import { i18n, setLanguage } from '@/i18n'
-import { setBackgroundRunning } from '@/background/state'
+import { setBackgroundLost, setBackgroundRunning } from '@/background/state'
 
 function render() {
   return mount(SitePage, { global: { plugins: [i18n] } })
@@ -67,6 +67,14 @@ describe('the page', () => {
     expect(targets).toEqual(['_blank', undefined, '_blank'])
   })
 
+  it('marks only the links that leave the site with an arrow', () => {
+    const arrows = render()
+      .findAll('a.site-link')
+      .map((node) => node.find('svg').exists())
+
+    expect(arrows).toEqual([true, false, true])
+  })
+
   it('rewrites every readable string when the language changes', async () => {
     const page = render()
     setLanguage('en')
@@ -95,6 +103,17 @@ describe('the page', () => {
 
     expect(names).toHaveLength(3)
     expect(names).toContain(de.motion.pause)
+  })
+
+  it('withdraws the motion switch once the background has given up', async () => {
+    webgl(true)
+    const page = render()
+    expect(page.findAll('button[aria-label]')).toHaveLength(3)
+
+    setBackgroundLost(true)
+    await page.vm.$nextTick()
+    expect(page.findAll('button[aria-label]')).toHaveLength(2)
+    setBackgroundLost(false)
   })
 })
 
