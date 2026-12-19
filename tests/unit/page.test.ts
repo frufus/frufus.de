@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SitePage from '@/components/SitePage.vue'
 import de from '@/i18n/de'
@@ -10,6 +10,16 @@ import { setBackgroundRunning } from '@/background/state'
 function render() {
   return mount(SitePage, { global: { plugins: [i18n] } })
 }
+
+/* jsdom has no WebGL. Each test says which browser it is pretending to be. */
+function webgl(available: boolean) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    (available ? { getExtension: () => null } : null) as unknown as RenderingContext,
+  )
+}
+
+beforeEach(() => webgl(false))
+afterEach(() => vi.restoreAllMocks())
 
 describe('the page', () => {
   beforeEach(() => {
@@ -73,6 +83,18 @@ describe('the page', () => {
 
     expect(names).toContain(de.appearance.toDark)
     expect(names).toContain(de.language.toEnglish)
+  })
+
+  it('offers the motion switch only where there is motion to switch', () => {
+    expect(render().findAll('button[aria-label]')).toHaveLength(2)
+
+    webgl(true)
+    const names = render()
+      .findAll('button[aria-label]')
+      .map((node) => node.attributes('aria-label'))
+
+    expect(names).toHaveLength(3)
+    expect(names).toContain(de.motion.pause)
   })
 })
 

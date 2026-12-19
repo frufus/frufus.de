@@ -55,6 +55,7 @@
         <div class="site-switches">
           <LanguageSwitch />
           <AppearanceSwitch />
+          <MotionSwitch />
         </div>
       </div>
     </main>
@@ -67,6 +68,7 @@ import { useI18n } from 'vue-i18n'
 
 import AppearanceSwitch from '@/components/AppearanceSwitch.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
+import MotionSwitch from '@/components/MotionSwitch.vue'
 import { backgroundRunning } from '@/background/state'
 import { contact, destinationOf } from '@/content'
 

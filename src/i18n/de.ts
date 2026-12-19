@@ -22,6 +22,10 @@ export default {
     toLight: 'Zur hellen Erscheinung wechseln',
     toDark: 'Zur dunklen Erscheinung wechseln',
   },
+  motion: {
+    pause: 'Bewegung anhalten',
+    play: 'Bewegung starten',
+  },
   language: {
     label: 'Sprache',
     de: 'DE',
