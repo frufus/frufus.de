@@ -14,9 +14,12 @@ context: |
   until the scope itself is reconsidered.
 
   The visual direction is settled and recorded as artboards under
-  `docs/design/`: a reading column on the left, no opaque plate, legibility
-  carried by a gradient in canvas colour that thins out toward the free space
-  where the ink drifts, and one hairline separating air from water.
+  `docs/design/`: a reading column on the left, no opaque plate, and one
+  hairline separating air from water. Legibility is carried by the difference
+  blend alone: the text inverts whatever passes under it, ink or water, so
+  there is no ground drawn beneath it. (The artboards still show a gradient
+  in canvas colour under the column; that part is superseded — see
+  `changes/review-polish/design.md`.)
 
   ## Non-negotiable principles
 
@@ -78,9 +81,10 @@ context: |
   - **Core** — the dense head of a drop (`--fds-ink`).
   - **Waterline** — the single hairline that separates air from water and runs
     the full width, across the reading column and the ink alike.
-  - **Reading ground** — the gradient in water colour that guarantees the
-    contrast floor under the text. It thins toward the free space; its minimum
-    coverage is a measured token.
+  - **Reading ground** — no longer anything drawn. The name survives in
+    `tools/measure-reading-ground.mjs`, which measures how much ink the still
+    ground may hold before unblended text misses its contrast floor; that
+    ceiling, per appearance, is the only thing the term still refers to.
   - **Drop** — one burst of ink: a dense head carrying momentum, then a thin
     trailing thread. Sinking, mushrooming and curling emerge from the
     simulation, not from the emitter.

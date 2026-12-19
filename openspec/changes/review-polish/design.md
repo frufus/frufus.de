@@ -124,9 +124,10 @@ second place that has to agree with `content.ts` — and could stop agreeing.
 the appearance switch (pause bars or a play triangle, 16 px, inside the 44 px
 target), focused by the same ring. Its name says what pressing it does, from the
 catalogue. The state lives in `src/motion/` in the same shape as the
-appearance: `resolveMotion(stored, prefersReduced)` is pure, a stored `on` or
-`off` wins, anything else counts as no choice, and storage that throws counts as
-empty.
+appearance: `resolveMotion(stored, prefersReduced, chosenThisVisit)` is pure.
+A choice pressed during this visit wins; then a stored `off`; then the system.
+Anything else stored — including an `on` an earlier version wrote — counts as no
+choice, and storage that throws counts as empty.
 
 Two differences from the appearance, both on purpose:
 
@@ -134,15 +135,32 @@ Two differences from the appearance, both on purpose:
   resolved value on load; doing that here would turn the system's
   reduced-motion answer into a stored choice, and the system could no longer
   change its mind during or after the visit.
-- **A stored `on` wins over `reduce`.** The system setting is a default for
-  every site; the switch is an answer about this one. A visitor who presses
-  play has said so.
+- **A pause is stored, a start is not** (decided by Nico, second polish round).
+  `off` is written and holds on every later visit. Pressing play under
+  `reduce` starts the ink for this visit only; it writes nothing, and on a
+  system that allows motion it removes a stored `off`. A stored `on` would
+  outlive the reason the system setting was switched on and override it on a
+  later day without anyone deciding that again. (The first version stored `on`
+  and let it win over `reduce`.)
+- **The visit's choice is held in memory, not only in storage.** With storage
+  blocked, or a value in it that we did not write, a change of the system
+  setting during the visit used to overrule what the reader had just pressed:
+  the listener asked storage whether there was a choice, got none, and followed
+  the system. It now asks the in-memory choice first.
 
 Pausing tears the simulation down — the same path context loss and the frame
 budget use — so no further frame is requested, the canvas and its context go,
 the still ground is what remains, and `backgroundRunning` flips the content
 layer to unblended in the same tick. Playing starts from empty water, like a
 first visit.
+
+**When the background gives up, the switch goes.** Context loss, a context
+that cannot be made, and a frame budget exhausted at the lowest level all end
+in `giveUp()`, which tears down like a pause and sets `backgroundLost`. The
+switch is then withdrawn rather than left showing "pause" over a still page.
+Offering "start again" instead was rejected: on a device that just ran out of
+budget it would start, stutter for 90 frames and give up again, a loop a
+reader can trigger but not escape. A pause is not a loss and keeps the switch.
 
 **Without WebGL the switch is not rendered.** There is nothing to pause; a
 switch that changes nothing is a promise the page cannot keep, and a disabled
@@ -212,6 +230,49 @@ requirement), so the two cannot be tuned separately: the light appearance gives
 up its slight coolness to cure the dark one's warmth. Neutral in both was chosen
 over cool in light and warm in dark. `tests/unit/blend-tone.test.ts` holds the
 line at 0.012.
+
+## 11. Second polish round (19.12.2026)
+
+**Name drops.** Every third drop, starting with the second, has its thread
+leave the top edge over the right half of the name, hang straight down through
+the letters to the name's baseline, and slant from there to a head that opens
+in the water beside the column. Only the thread crosses the name; the head and
+its cloud never sit on the sentence or the links. On a phone this starts with
+the fifth drop, so the first seconds stay clear.
+
+*Rejected:* the head itself falling from the top over the name (Nico's option
+B, taken literally). In frame series at 1440 px it bloomed over the name and
+the line and left a grey veil over the end of the sentence for 20–30 s — the
+very "ink resting on the text" the change exists to prevent.
+
+**The first drop reads as a drop.** A head that opens in the water was never
+seen falling, so a thin strand is drawn from the top edge down to it for the
+drop's whole duration. The head sits 0.065 viewport heights below the line
+(was 0.045, which left a soft halo 15–20 px above it). On a phone the strand
+stops at the line: below it would run across the sentence and every row.
+
+**Tablet.** `COLUMN_MARGIN` is 96 px, at least the head's visible radius.
+Where that leaves no room inside the right limit (768–900 px), the head enters
+at the nearest clear point and the screen edge cuts the plume, rather than
+being pulled back over the rows.
+
+**Still ceiling per appearance.** Light 10 %, dark 7 %, each its own measured
+ceiling. The dark one stays where it is: above 7 % the sentence's grey falls
+below 4.5:1 on the ink, and the still state owes that floor.
+
+**Legibility is the blend's alone.** `config.yaml` no longer describes a
+reading-ground gradient; the term now names only the measurement of the still
+ceiling. The gradient under the column in `docs/design/Main.dc.html` is
+superseded by this change and deliberately left in the artboard as a record.
+
+**Mail row without an arrow.** The arrow says "leaves the site"; mail opens the
+mail program in place.
+
+**Not changed: the first drop's clock.** At 2560 px under SwiftShader there
+was no ink after 4 s. Measured: 6 frames in 4 s of wall time, so the
+frame-bound simulation clock had reached 0.2 s of the 0.4 s before the first
+drop. On a real GPU 0.4 s is about 24 frames. Binding the first drop to the
+wall clock would only matter on a device that also fails the frame budget.
 
 ## Risks
 
