@@ -7,7 +7,7 @@
         <span>{{ t('site.location') }}</span>
       </p>
 
-      <h1 class="site-name">{{ t('person.name') }}</h1>
+      <h1 class="site-name" data-ink-name>{{ t('person.name') }}</h1>
 
       <!--
         In flow, immediately under the name, rather than positioned at a fixed

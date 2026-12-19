@@ -4,6 +4,7 @@ import {
   COLUMN_MARGIN,
   entryFor,
   HEAD_BELOW_LINE,
+  isNameDrop,
   LEAN_TOWARD_COLUMN,
   nextDropDelay,
   placeDrop,
@@ -53,7 +54,8 @@ describe('placeDrop on a wide screen', () => {
   })
 
   it('follows the column when the viewport is narrower', () => {
-    /* 768 is the first wide width: the free space is 240 px. */
+    /* 768 is the first wide width: no free space is left inside the right
+       limit, and the head still keeps clear of the column. */
     const { x } = placeDrop({ width: 768, readingEdge: 480, random: sequence(0, 0, 0) })
     expect(x * 768).toBeGreaterThanOrEqual(480 + COLUMN_MARGIN)
   })
@@ -61,7 +63,52 @@ describe('placeDrop on a wide screen', () => {
   it('still drops when the free space is narrower than the head travels', () => {
     const { x } = placeDrop({ width: 600, readingEdge: 480, random: sequence(0, 0, 0) })
     expect(Number.isFinite(x)).toBe(true)
-    expect(x).toBeLessThanOrEqual(RIGHT_LIMIT)
+    expect(x).toBeLessThan(1)
+  })
+
+  it('keeps the head clear of the rows on a tablet', () => {
+    for (const w of [768, 820, 900]) {
+      for (const a of CORNERS) {
+        const { x } = placeDrop({ width: w, readingEdge: 480, random: sequence(a, 0, 0) })
+        expect(x * w).toBeGreaterThanOrEqual(480 + COLUMN_MARGIN)
+      }
+    }
+  })
+})
+
+describe('name drops', () => {
+  const name = { left: 64, right: 304 }
+
+  it('are every third drop, starting with the second', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7].filter(isNameDrop)).toEqual([1, 4, 7])
+  })
+
+  it('on a wide screen: the thread leaves the top over the name, the head opens beside the column', () => {
+    for (const a of CORNERS) {
+      for (const b of CORNERS) {
+        const drop = placeDrop({ width: 1440, readingEdge: 480, name, index: 1, random: sequence(a, b, 0.5) })
+        expect(drop.kind).toBe('name')
+        expect(drop.threadX * 1440).toBeGreaterThanOrEqual(name.left)
+        expect(drop.threadX * 1440).toBeLessThanOrEqual(name.right)
+        expect(drop.x * 1440).toBeGreaterThanOrEqual(480 + COLUMN_MARGIN)
+        expect(drop.direction).toBe(1)
+      }
+    }
+  })
+
+  it('a drop beside the column hangs its thread straight above its head', () => {
+    const drop = placeDrop({ width: 1440, readingEdge: 480, name, index: 0, random: sequence(0.5, 0.5, 0.5) })
+    expect(drop.kind).toBe('beside')
+    expect(drop.threadX).toBe(drop.x)
+  })
+
+  it('on a phone: not the second drop, so the first seconds stay clear', () => {
+    expect(placeDrop({ width: 390, readingEdge: null, name, index: 1 }).kind).toBe('beside')
+    expect(placeDrop({ width: 390, readingEdge: null, name, index: 4 }).kind).toBe('name')
+  })
+
+  it('without a measured name: an ordinary drop', () => {
+    expect(placeDrop({ width: 1440, readingEdge: 480, name: null, index: 1 }).kind).toBe('beside')
   })
 })
 
