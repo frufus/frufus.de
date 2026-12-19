@@ -21,7 +21,6 @@
 - [x] 1.6 Blend sources counter-tinted in `src/style.css`.
       **Verified by:** `tests/unit/blend-tone.test.ts` (fails on the previous
       grey sources in all eight cases, passes now).
-
 - [x] 1.7 `src/storage.ts`: reading the `localStorage` property is guarded,
       for all three stores.
       **Verified by:** `tests/unit/storage.test.ts`; e2e `the motion switch ›
