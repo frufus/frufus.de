@@ -6,7 +6,8 @@ The page SHALL show a name, one sentence, and exactly three outbound links —
 GitHub, mail and LinkedIn — each an activation target of at least 44 by 44
 pixels. Each link row SHALL name its destination as readable text derived from
 the link itself, so that the mail address can be read and copied without a
-mail program. The mail link SHALL open in place rather than in a new tab.
+mail program. The mail link SHALL open in place rather than in a new tab, and
+only the links that leave the site SHALL carry the outbound arrow.
 
 #### Scenario: A visitor reaches for a link on a phone
 
@@ -25,12 +26,13 @@ mail program. The mail link SHALL open in place rather than in a new tab.
 - **WHEN** the page is shown
 - **THEN** the mail row shows the address as text
 - **AND** activating the mail link does not open a new tab
+- **AND** the mail row shows no outbound arrow
 
 #### Scenario: The rows are shown on a phone
 
 - **WHEN** the page is shown at 390 pixels wide in either language
-- **THEN** every row keeps its label, its destination and its arrow on one line
-  without overlap
+- **THEN** every row keeps its label, its destination and, where it has one,
+  its arrow on one line without overlap
 
 ### Requirement: The ink passes through the text
 

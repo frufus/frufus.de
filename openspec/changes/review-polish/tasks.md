@@ -67,3 +67,28 @@
 - [x] 4.2 Accessibility in the paused state.
       **Verified by:** e2e `no accessibility violations with motion paused:
       light` and `: dark`, plus the existing four reduced-motion scans.
+
+## 5. Second polish round (19.12.2026)
+
+- [x] 5.1 Name drops: every third drop's thread crosses the name, its head opens
+      beside the column; on a phone from the fifth drop.
+      **Verified by:** `tests/unit/drop-placement.test.ts › name drops`; frame
+      series at 1440 and 390 (review folder `after2/`).
+- [x] 5.2 Strand from the top edge to the head; head 0.065 below the line;
+      on a phone the strand stops at the line.
+      **Verified by:** `entryFor` tests; frame series.
+- [x] 5.3 Tablet: `COLUMN_MARGIN` 96 px, head never pulled back over the rows.
+      **Verified by:** `drop-placement.test.ts › keeps the head clear of the
+      rows on a tablet`.
+- [x] 5.4 Still ceiling per appearance (light 0.1, dark 0.07).
+      **Verified by:** `tests/unit/still-ground-contrast.test.ts`.
+- [x] 5.5 Mail row without arrow.
+      **Verified by:** `page.test.ts › marks only the links that leave the
+      site with an arrow`.
+- [x] 5.6 Motion: pause stored, start for this visit only, visit choice in
+      memory, switch withdrawn when the background gives up.
+      **Verified by:** `motion.test.ts`; `page.test.ts › withdraws the motion
+      switch once the background has given up`; e2e `the motion switch`.
+- [x] 5.7 `config.yaml`: legibility is the blend's alone; "Reading ground"
+      names the still-ceiling measurement.
+      **Verified by:** `openspec validate review-polish`.

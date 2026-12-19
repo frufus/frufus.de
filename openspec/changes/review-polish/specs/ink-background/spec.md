@@ -21,6 +21,14 @@ phone. Its densest point SHALL NOT exceed `--site-still-ink-max`.
 - **WHEN** the WebGL context is lost while the page is open
 - **THEN** the page falls back to the still ground
 - **AND** nothing throws into the console
+- **AND** the motion switch is withdrawn for the rest of the visit
+
+#### Scenario: The device cannot keep up
+
+- **WHEN** the frame budget is exhausted at the lowest simulation level
+- **THEN** the page falls back to the still ground
+- **AND** the motion switch is withdrawn for the rest of the visit, so a
+  restart cannot loop into the same failure
 
 #### Scenario: The still ground is blank water
 
@@ -32,7 +40,9 @@ phone. Its densest point SHALL NOT exceed `--site-still-ink-max`.
 #### Scenario: The still ground holds more ink than the ceiling allows
 
 - **WHEN** the still ground's opacity is anything other than
-  `var(--site-still-ink-max)`
+  `var(--site-still-ink-max)`, or the light or dark value behind it exceeds
+  that appearance's ceiling as `tools/measure-reading-ground.mjs --still`
+  measures it
 - **THEN** the test suite fails, because the contrast floors of the unblended
   text were measured against that ceiling
 
@@ -54,14 +64,15 @@ page and SHALL take precedence over the system setting in both directions.
 #### Scenario: The preference changes while the page is open
 
 - **WHEN** the preference changes to `reduce` during a session
-- **AND** no motion choice has been stored
+- **AND** no motion choice has been stored or made during this visit
 - **THEN** the simulation stops within one frame and the still ground replaces it
 
 #### Scenario: The visitor has started the motion on purpose
 
-- **WHEN** the page is opened with `prefers-reduced-motion: reduce`
-- **AND** the stored motion choice is `on`
-- **THEN** the simulation runs
+- **WHEN** the page is open with `prefers-reduced-motion: reduce`
+- **AND** the visitor presses the switch to start the motion
+- **THEN** the simulation runs for the rest of this visit
+- **AND** nothing is stored, so the next visit follows the system setting again
 
 ### Requirement: The background is inert to assistive technology
 
@@ -88,9 +99,9 @@ never receive focus.
 From a viewport width of 48rem, every drop SHALL enter to the right of the
 reading column's right edge, and SHALL lean toward the column more often than
 away from it, so that plumes reach the text with their outer veil rather than
-with their head. The edge SHALL be measured from the rendered column, not
-assumed, and SHALL be measured again when the viewport changes size. Below
-48rem the column spans the width, and drops SHALL enter across it as before.
+with their head. The edge SHALL be measured from the rendered column, not assumed, and
+SHALL be measured again when the viewport changes size. Below 48rem the column
+spans the width, and drops SHALL enter across it as before.
 
 #### Scenario: A drop enters on a desktop viewport
 
@@ -98,6 +109,13 @@ assumed, and SHALL be measured again when the viewport changes size. Below
 - **THEN** its entry point lies to the right of the reading column's right edge
   plus a margin
 - **AND** no further right than nine tenths of the width
+
+#### Scenario: A drop enters on a tablet
+
+- **WHEN** a drop is spawned on a viewport between 768 and 900 pixels wide
+- **THEN** its head enters at least the margin — no less than the head's own
+  visible radius — to the right of the column,
+  even if the screen edge cuts the plume
 
 #### Scenario: The window is resized
 
@@ -109,6 +127,23 @@ assumed, and SHALL be measured again when the viewport changes size. Below
 
 - **WHEN** a drop is spawned below 48rem
 - **THEN** it may enter anywhere across the column, as before
+- **AND** its head opens below the links
+- **AND** its strand hangs only above the waterline, so neither the sentence
+  nor a link row carries ink in the first five seconds
+
+### Requirement: Some drops fall through the name
+Every third drop, starting with the second, SHALL fall through the name: its
+thread leaves the top edge over the name's right half and crosses the
+letters, while its head opens in the water like any other drop's. On a phone
+this SHALL begin with the fifth drop.
+
+
+#### Scenario: A drop falls through the name
+
+- **WHEN** the second drop is spawned on a viewport of 1440 by 900 pixels
+- **THEN** its thread crosses the name's letters
+- **AND** its head opens to the right of the reading column plus the margin,
+  so no dense ink comes to rest on the sentence or the links
 
 ### Requirement: The ink is on screen within the decision window
 
@@ -127,10 +162,10 @@ drop SHALL keep the sketch's interval.
 The page SHALL offer a motion switch next to the language and appearance
 switches, styled and sized like them and focused like them. Its accessible name
 SHALL say what pressing it does, from the catalogue in the active language. The
-choice SHALL be stored under `frufus.motion`; a stored value other than `on` or
-`off` SHALL count as no choice, and without a choice the switch SHALL follow
-`prefers-reduced-motion`. Where WebGL is unavailable the switch SHALL NOT be
-offered.
+pause SHALL be stored under `frufus.motion` as `off`; starting the motion SHALL
+NOT be stored, and SHALL remove a stored pause. A choice pressed during the
+visit SHALL win over the system setting for the rest of the visit. Without a
+choice the switch SHALL follow `prefers-reduced-motion`.
 
 #### Scenario: The visitor pauses the motion
 
@@ -156,13 +191,14 @@ offered.
 
 - **WHEN** reading or writing `localStorage` throws
 - **THEN** the switch still pauses and starts the motion for this visit
+- **AND** a later change of the system setting does not override that choice
 - **AND** the page raises no error
 - **AND** on the next visit the system setting decides again
 
 #### Scenario: No choice has been stored
 
-- **WHEN** nothing, or a value the page did not write, is stored under
-  `frufus.motion`
+- **WHEN** nothing, `on`, or a value the page did not write, is stored under
+  `frufus.motion`, and the switch has not been pressed during this visit
 - **THEN** the motion follows `prefers-reduced-motion`, including changes to it
   during the visit
 - **AND** nothing is written until the switch is pressed
@@ -184,6 +220,8 @@ the thin thread trailing it SHALL appear, entering from the top edge.
 - **WHEN** a drop enters
 - **THEN** its head is centred below the waterline by its own visible radius
 - **AND** its thread is injected at the top edge
+- **AND** a thin strand joins the top edge to the head while the drop lasts, so
+  the first ink reads as a drop rather than a stain
 
 #### Scenario: The window is resized
 
