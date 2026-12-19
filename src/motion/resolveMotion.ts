@@ -1,3 +1,5 @@
+import { localStore } from '@/storage'
+
 export const MOTIONS = ['on', 'off'] as const
 export type Motion = (typeof MOTIONS)[number]
 
@@ -21,7 +23,7 @@ export function resolveMotion(stored: unknown, systemPrefersReduced: boolean): M
   return systemPrefersReduced ? 'off' : 'on'
 }
 
-export function readStoredMotion(storage: Storage | undefined = globalThis.localStorage): unknown {
+export function readStoredMotion(storage: Storage | undefined = localStore()): unknown {
   try {
     return storage?.getItem(STORAGE_KEY) ?? null
   } catch {
@@ -31,7 +33,7 @@ export function readStoredMotion(storage: Storage | undefined = globalThis.local
 
 export function writeStoredMotion(
   motion: Motion,
-  storage: Storage | undefined = globalThis.localStorage,
+  storage: Storage | undefined = localStore(),
 ): void {
   try {
     storage?.setItem(STORAGE_KEY, motion)

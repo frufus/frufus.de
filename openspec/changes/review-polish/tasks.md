@@ -22,6 +22,12 @@
       **Verified by:** `tests/unit/blend-tone.test.ts` (fails on the previous
       grey sources in all eight cases, passes now).
 
+- [x] 1.7 `src/storage.ts`: reading the `localStorage` property is guarded,
+      for all three stores.
+      **Verified by:** `tests/unit/storage.test.ts`; e2e `the motion switch ›
+      still pauses when storage is unavailable` (failed before the fix: the
+      page did not mount).
+
 ## 2. The background
 
 - [x] 2.1 `StillGround.vue` draws the plume from the tokens, held at

@@ -1,3 +1,5 @@
+import { localStore } from '@/storage'
+
 export const APPEARANCES = ['light', 'dark'] as const
 export type Appearance = (typeof APPEARANCES)[number]
 
@@ -21,7 +23,7 @@ export function resolveAppearance(stored: unknown, systemPrefersDark: boolean): 
 }
 
 export function readStoredAppearance(
-  storage: Storage | undefined = globalThis.localStorage,
+  storage: Storage | undefined = localStore(),
 ): unknown {
   try {
     return storage?.getItem(STORAGE_KEY) ?? null
@@ -32,7 +34,7 @@ export function readStoredAppearance(
 
 export function writeStoredAppearance(
   appearance: Appearance,
-  storage: Storage | undefined = globalThis.localStorage,
+  storage: Storage | undefined = localStore(),
 ): void {
   try {
     storage?.setItem(STORAGE_KEY, appearance)

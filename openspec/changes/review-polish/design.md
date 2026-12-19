@@ -219,4 +219,8 @@ line at 0.012.
   control's own outline is hidden while the text blends. The ring renders
   whenever `backgroundRunning` is true; both are set by the same code path.
 - **Storage.** A browser that refuses `localStorage` gets a working switch that
-  forgets; the system setting decides again on the next visit.
+  forgets; the system setting decides again on the next visit. Writing the e2e
+  scenario for this found a bug older than this change: reading the
+  `localStorage` property itself throws in a browser that blocks site data, and
+  the stores' default parameters read it outside their `try`, so the page never
+  mounted. All three stores now go through `localStore()` in `src/storage.ts`.
