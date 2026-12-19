@@ -40,6 +40,23 @@ describe('the page', () => {
     expect(hrefs[1].startsWith('mailto:')).toBe(true)
   })
 
+  it('prints each destination, so the mail address can be read and copied', () => {
+    const page = render()
+    const destinations = page.findAll('.site-link-destination').map((node) => node.text())
+    const mail = page.findAll('a.site-link')[1].attributes('href') ?? ''
+
+    expect(destinations).toHaveLength(3)
+    expect(destinations[1]).toBe(mail.slice('mailto:'.length))
+  })
+
+  it('opens the mail link in place and the others in a new tab', () => {
+    const targets = render()
+      .findAll('a.site-link')
+      .map((node) => node.attributes('target'))
+
+    expect(targets).toEqual(['_blank', undefined, '_blank'])
+  })
+
   it('rewrites every readable string when the language changes', async () => {
     const page = render()
     setLanguage('en')
