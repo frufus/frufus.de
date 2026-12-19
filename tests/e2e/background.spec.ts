@@ -197,7 +197,7 @@ test.describe('the motion switch', () => {
     await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
   })
 
-  test('starting it wins over reduced motion', async ({ page }) => {
+  test('starting it wins over reduced motion for this visit only', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
     await expect(page.locator('canvas')).toHaveCount(0)
@@ -205,6 +205,51 @@ test.describe('the motion switch', () => {
     await page.getByRole('button', { name: /bewegung starten|play motion/i }).click()
 
     await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+    expect(await page.evaluate(() => localStorage.getItem('frufus.motion'))).toBeNull()
+
+    await page.reload()
+    await page.waitForTimeout(2000)
+    await expect(page.locator('canvas')).toHaveCount(0)
+  })
+
+  test('keeps a choice made with the switch when the system setting changes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.getByRole('button', { name: /bewegung starten|play motion/i }).click()
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForTimeout(500)
+
+    await expect(page.locator('canvas')).toBeAttached()
+  })
+
+  test('treats a stored value it did not write as nothing stored', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('frufus.motion', 'paused'))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('canvas')).toHaveCount(0)
+  })
+
+  test('withdraws the switch when the context is lost', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
+      timeout: 15_000,
+    })
+
+    await page.evaluate(() => {
+      const gl = document.querySelector('canvas')?.getContext('webgl2')
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    })
+
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: motionName })).toHaveCount(0)
+    await expect(page.locator('.site-still')).toBeVisible()
   })
 
   test('still pauses when storage is unavailable', async ({ page }) => {
@@ -228,6 +273,13 @@ test.describe('the motion switch', () => {
 
     await expect(page.locator('canvas')).toHaveCount(0)
     await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
+
+    /* Nothing could be stored, and the system now asks for motion again: the
+       pause pressed on this visit still holds. */
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForTimeout(500)
+    await expect(page.locator('canvas')).toHaveCount(0)
     expect(problems).toEqual([])
   })
 })

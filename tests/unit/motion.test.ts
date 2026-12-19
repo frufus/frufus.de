@@ -8,9 +8,24 @@ import {
 } from '@/motion/resolveMotion'
 
 describe('resolveMotion', () => {
-  it('honours a stored choice in both directions', () => {
-    expect(resolveMotion('on', true)).toBe('on')
+  it('remembers a pause across visits', () => {
     expect(resolveMotion('off', false)).toBe('off')
+  })
+
+  it('does not let a stored "on" override reduced motion on a later visit', () => {
+    expect(resolveMotion('on', true)).toBe('off')
+    expect(resolveMotion('on', false)).toBe('on')
+  })
+
+  it('lets a choice made during this visit win in both directions', () => {
+    expect(resolveMotion(null, true, 'on')).toBe('on')
+    expect(resolveMotion('off', false, 'on')).toBe('on')
+    expect(resolveMotion(null, false, 'off')).toBe('off')
+  })
+
+  it('keeps the visit\'s choice when storage holds nothing or garbage', () => {
+    expect(resolveMotion('paused', true, 'on')).toBe('on')
+    expect(resolveMotion(null, false, 'off')).toBe('off')
   })
 
   it('follows reduced motion when nothing is stored', () => {
@@ -55,14 +70,29 @@ describe('stored motion', () => {
     expect(() => writeStoredMotion('off', hostile)).not.toThrow()
   })
 
-  it('round-trips what it writes', () => {
+  it('round-trips a pause, and starting again forgets it', () => {
     const values = new Map<string, string>()
     const storage = {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
     } as unknown as Storage
 
     writeStoredMotion('off', storage)
     expect(resolveMotion(readStoredMotion(storage), false)).toBe('off')
+
+    writeStoredMotion('on', storage)
+    expect(readStoredMotion(storage)).toBeNull()
+    expect(resolveMotion(readStoredMotion(storage), true)).toBe('off')
+  })
+
+  it('does not throw when storage refuses to forget', () => {
+    const hostile = {
+      removeItem() {
+        throw new Error('storage is disabled')
+      },
+    } as unknown as Storage
+
+    expect(() => writeStoredMotion('on', hostile)).not.toThrow()
   })
 })

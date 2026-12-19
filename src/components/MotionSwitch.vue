@@ -1,5 +1,5 @@
 <template>
-  <button v-if="available" type="button" class="site-switch" :aria-label="label" @click="toggleMotion">
+  <button v-if="available && !backgroundLost" type="button" class="site-switch" :aria-label="label" @click="toggleMotion">
     <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
       <template v-if="motion === 'on'">
         <rect x="3.5" y="3" width="3" height="10" />
@@ -15,6 +15,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { webglAvailable } from '@/background/capability'
+import { backgroundLost } from '@/background/state'
 import { motion, toggleMotion } from '@/motion/useMotion'
 
 const { t } = useI18n()

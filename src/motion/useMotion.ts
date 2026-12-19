@@ -7,9 +7,18 @@ const systemPrefersReduced =
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null
 
-const current = ref<Motion>(
-  resolveMotion(readStoredMotion(), systemPrefersReduced?.matches ?? false),
-)
+/*
+ * The choice made with the switch during this visit, kept in memory as well as
+ * (for a pause) in storage. Storage can be blocked or can refuse a write; the
+ * visit's own answer must not depend on it, and a change of the system setting
+ * mid-visit must not overrule what the reader just pressed.
+ */
+let chosenThisVisit: Motion | null = null
+
+const resolve = (prefersReduced: boolean) =>
+  resolveMotion(readStoredMotion(), prefersReduced, chosenThisVisit)
+
+const current = ref<Motion>(resolve(systemPrefersReduced?.matches ?? false))
 
 /*
  * Unlike the appearance, nothing is written until the switch is pressed. Writing
@@ -17,12 +26,13 @@ const current = ref<Motion>(
  * choice, and the system could then no longer change its mind.
  */
 systemPrefersReduced?.addEventListener('change', (event) => {
-  if (readStoredMotion() === null) current.value = event.matches ? 'off' : 'on'
+  current.value = resolve(event.matches)
 })
 
 export const motion = readonly(current)
 
 export function toggleMotion(): void {
-  current.value = current.value === 'on' ? 'off' : 'on'
-  writeStoredMotion(current.value)
+  chosenThisVisit = current.value === 'on' ? 'off' : 'on'
+  current.value = chosenThisVisit
+  writeStoredMotion(chosenThisVisit)
 }
