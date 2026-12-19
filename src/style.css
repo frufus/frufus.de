@@ -265,7 +265,33 @@ body {
   text-decoration: none;
 }
 
+.site-link > svg {
+  flex: none;
+}
+
+/* Label and destination share a baseline, as in the Main artboard's hover row;
+   here the destination is always shown, because a phone has no hover. */
+.site-link-text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--fds-space-3);
+  min-width: 0;
+}
+
+.site-link-destination {
+  overflow: hidden;
+  font-family: var(--fds-font-mono);
+  font-size: var(--fds-text-code);
+  line-height: var(--fds-leading-code);
+  letter-spacing: var(--fds-tracking-code);
+  font-weight: var(--fds-weight-code);
+  color: var(--site-text-label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .site-link-label {
+  flex: none;
   font-size: var(--fds-text-base);
   line-height: var(--fds-leading-base);
   font-weight: var(--fds-weight-action);

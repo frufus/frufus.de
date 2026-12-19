@@ -28,3 +28,15 @@ export function remainingPlaceholders(): string[] {
     .filter(([, value]) => value.includes(PLACEHOLDER_MARKER))
     .map(([path]) => path)
 }
+
+/**
+ * Where a link goes, as a visitor would write it down: no scheme, no `www.`,
+ * no trailing slash, and a mail link as its bare address.
+ *
+ * Derived from the link rather than written beside it, so the text a visitor
+ * reads and the place the link actually goes cannot disagree.
+ */
+export function destinationOf(href: string): string {
+  if (href.startsWith('mailto:')) return href.slice('mailto:'.length)
+  return href.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '')
+}
