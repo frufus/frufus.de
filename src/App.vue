@@ -3,12 +3,14 @@
     <StillGround v-if="!backgroundRunning" />
     <InkBackground />
     <SitePage />
+    <FocusRing />
   </div>
 </template>
 
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 
+import FocusRing from '@/components/FocusRing.vue'
 import SitePage from '@/components/SitePage.vue'
 import StillGround from '@/background/StillGround.vue'
 import { backgroundRunning } from '@/background/state'

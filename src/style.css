@@ -360,3 +360,20 @@ body {
   outline-offset: var(--fds-focus-offset);
 }
 
+/*
+ * While the text blends, that outline would blend with it and come out coral on
+ * light water. FocusRing.vue draws the same ring outside the blended layer
+ * instead, and the control's own is put away for as long as that lasts.
+ */
+.site-content[data-blending='true'] .site-switch:focus-visible,
+.site-content[data-blending='true'] .site-link:focus-visible {
+  outline: none;
+}
+
+.site-focus-ring {
+  position: absolute;
+  pointer-events: none;
+  outline: var(--fds-focus-width) solid var(--fds-focus);
+  outline-offset: var(--fds-focus-offset);
+}
+
