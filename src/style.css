@@ -38,11 +38,18 @@
    *
    * These are sources for a blend, not colours anyone sees. The values a reader
    * actually meets are whatever the ink and the water make of them.
+   *
+   * The small chroma at the ramp's own hue is a counter-tint. A grey source
+   * inverts the water's blue into its complement, so on dark water the text
+   * came out warm — a brown fringe where a glyph met ink. The same tint pulls
+   * the light appearance a little away from cool, and both now land within
+   * 0.01 of neutral on water. One source serves both appearances by design, so
+   * neither can be tuned alone; measured in design.md of review-polish.
    */
-  --site-blend-name: oklch(1 0 214);
-  --site-blend-sentence: oklch(0.8 0 214);
-  --site-blend-label: oklch(0.66 0 214);
-  --site-blend-rule: oklch(0.28 0 214);
+  --site-blend-name: oklch(1 0.01 214);
+  --site-blend-sentence: oklch(0.8 0.006 214);
+  --site-blend-label: oklch(0.66 0.006 214);
+  --site-blend-rule: oklch(0.28 0.006 214);
 
   /*
    * The still ground's ink ceiling.
@@ -335,6 +342,13 @@ body {
 .site-switch--wide {
   gap: var(--fds-space-2);
   padding-inline: var(--fds-space-2);
+}
+
+/* The language switch opens the row, and its padding would push its first
+   letter in from the column edge everything else stands on. Pulled back by the
+   same amount; the target itself keeps its full size. */
+.site-switches > .site-switch--wide:first-child {
+  margin-inline-start: calc(-1 * var(--fds-space-2));
 }
 
 .site-switch [data-active='true'] {
