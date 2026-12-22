@@ -10,7 +10,6 @@ import { appearance } from '@/appearance/useAppearance'
 import { webglAvailable } from '@/background/capability'
 import { backgroundLost, setBackgroundLost, setBackgroundRunning } from '@/background/state'
 import { chooseLevel, isOverBudget, LEVELS, stepDown } from '@/background/budget'
-import { entryFor, nextDropDelay, placeDrop, TOP_ENTRY, type Span } from '@/background/dropPlacement'
 import { readInkColours } from '@/background/inkColours'
 import { motion } from '@/motion/useMotion'
 import { FluidSimulation } from '@/simulation/FluidSimulation'
@@ -150,9 +149,6 @@ function start() {
     if (!renderer || !simulation) return
     renderer.setSize(window.innerWidth, window.innerHeight)
     simulation.splatMat.uniforms.u_aspectRatio.value = window.innerWidth / window.innerHeight
-    measureReadingEdge()
-    measureWaterline()
-    measureName()
   }
   window.addEventListener('resize', onResize)
 
@@ -171,17 +167,6 @@ function start() {
     strength: number
     size: number
     drift: number
-    /** Where the head goes in, in simulation units. */
-    headY: number
-    /** Whether a strand hangs from the top edge down to a head in the water. */
-    strand: boolean
-    /** Where the strand and the thread leave the top edge. */
-    threadX: number
-    /** Down to this height the strand hangs straight below threadX; below it,
-        it slants to the head. */
-    knee: number
-    /** Whether the strand continues from the knee to the head. */
-    slant: boolean
   }
 
   /*
@@ -193,76 +178,12 @@ function start() {
   const drops: Drop[] = []
   let clock = 0
   let nextDrop = 0.4
-  let dropsSoFar = 0
-
-  /*
-   * The reading column's right edge, measured from the rendered page rather
-   * than assumed, and measured again on resize. Null below 48rem, where the
-   * column is the whole width and a drop crossing the text is the concept.
-   * Read here and on resize only: a layout read inside the frame loop would
-   * force a reflow every frame.
-   */
-  const wideQuery = window.matchMedia('(min-width: 48rem)')
-  let readingEdge: number | null = null
-  const measureReadingEdge = () => {
-    const column = document.querySelector('[data-reading-edge]')
-    readingEdge = wideQuery.matches && column ? column.getBoundingClientRect().right : null
-  }
-  measureReadingEdge()
-
-  /*
-   * Where a head opens, measured the same way and for the same reason: below
-   * the waterline on a wide screen, where the column leaves the water free;
-   * below the links on a phone, where the column is the whole width and the
-   * only free water is under it.
-   */
-  let entry = entryFor(null, window.innerHeight)
-  /* The line itself, in simulation units. */
-  let waterline = TOP_ENTRY
-  const measureWaterline = () => {
-    const below = wideQuery.matches
-      ? document.querySelector('[data-waterline]')?.getBoundingClientRect().top
-      : document.querySelector('[data-reading-edge]')?.getBoundingClientRect().bottom
-    entry = entryFor(below ?? null, window.innerHeight)
-    const line = document.querySelector('[data-waterline]')?.getBoundingClientRect().top
-    waterline = line && line > 0 ? 1 - line / window.innerHeight : TOP_ENTRY
-  }
-  measureWaterline()
-
-  /* The name's rendered text, not its box: the box runs the column's width.
-     Measured again at each drop, because the display face may arrive after
-     mount and set the name narrower than the fallback did. */
-  let name: Span | null = null
-  /* Where the name's text ends, in simulation units: the knee of a name drop's
-     strand, below which it slants to its head. */
-  let nameBottom = TOP_ENTRY
-  const measureName = () => {
-    const heading = document.querySelector('[data-ink-name]')
-    if (!heading) return void (name = null)
-    const range = document.createRange()
-    range.selectNodeContents(heading)
-    const box = range.getBoundingClientRect()
-    name = box.width > 0 ? { left: box.left, right: box.right } : null
-    nameBottom = box.width > 0 ? Math.min(TOP_ENTRY, 1 - box.bottom / window.innerHeight) : TOP_ENTRY
-  }
-  measureName()
 
   const spawn = () => {
-    measureName()
-    const placement = placeDrop({ width: window.innerWidth, readingEdge, name, index: dropsSoFar })
-    const { x, drift, threadX } = placement
+    const direction = Math.random() < 0.5 ? -1 : 1
+    const drift = direction * (0.2 + Math.random() * 0.35)
     drops.push({
-      /* On a phone the head opens below the links, so a strand down to it would
-         hang across the sentence and every row: there it stops at the line,
-         in the air, and the head appears under the links on its own. */
-      knee: !wideQuery.matches
-        ? Math.min(TOP_ENTRY, waterline)
-        : placement.kind === 'name' ? Math.max(nameBottom, entry.head) : entry.head,
-      slant: wideQuery.matches,
-      headY: entry.head,
-      strand: entry.head < TOP_ENTRY,
-      threadX,
-      x,
+      x: 0.12 + Math.random() * 0.6 - direction * 0.08,
       timer: 0,
       duration: 0.45 + Math.random() * 0.3,
       headDuration: 0.09 + Math.random() * 0.05,
@@ -270,7 +191,6 @@ function start() {
       size: 0.0006 + Math.random() * 0.0005,
       drift,
     })
-    dropsSoFar += 1
   }
 
   /* --- the loop -------------------------------------------------------- */
@@ -329,9 +249,10 @@ function start() {
 
     if (clock > nextDrop) {
       spawn()
-      nextDrop = clock + nextDropDelay(dropsSoFar)
+      nextDrop = clock + 9 + Math.random() * 7
     }
 
+    const entry = 1.02
     for (let i = drops.length - 1; i >= 0; i--) {
       const drop = drops[i]
       drop.timer += delta
@@ -343,34 +264,11 @@ function start() {
       const x = drop.x + drop.drift * drop.timer
       const lateral = drop.drift * drop.strength * 3
 
-      /* A head that opens in the water was never seen falling, so the path it
-         came down is drawn as a strand for as long as the drop lasts: thin ink
-         between the top edge and the head, sinking slowly. It is what makes
-         the first ink read as a drop rather than a stain. */
-      if (drop.strand) {
-        const fade = 1 - drop.timer / drop.duration
-        for (let k = 0; k < 4; k++) {
-          /* Half the strand hangs straight from the top edge to the knee, half
-             slants from the knee to the head; for a drop beside the column the
-             two are one vertical line. */
-          const along = Math.random()
-          const straight = k % 2 === 0 || !drop.slant
-          simulation.splat(
-            (straight ? drop.threadX : drop.x + (drop.threadX - drop.x) * along) + (Math.random() - 0.5) * 0.002,
-            straight ? drop.knee + along * (TOP_ENTRY - drop.knee) : drop.headY + along * (drop.knee - drop.headY),
-            0,
-            -drop.strength * 0.03 * delta,
-            new THREE.Vector3(0.2 * fade, 0.2 * fade, 0.2 * fade),
-            drop.size * 0.015,
-          )
-        }
-      }
-
       if (drop.timer < drop.headDuration) {
         for (let k = 0; k < 2; k++) {
           simulation.splat(
             x + (Math.random() - 0.5) * 0.012,
-            drop.headY + (Math.random() - 0.5) * 0.006,
+            entry + (Math.random() - 0.5) * 0.006,
             (lateral + (Math.random() - 0.5) * 1.6) * delta,
             -drop.strength * (0.8 + Math.random() * 0.4) * delta,
             new THREE.Vector3(0.35, 0.35, 0.35),
@@ -380,8 +278,8 @@ function start() {
       } else {
         const fade = 1 - (drop.timer - drop.headDuration) / (drop.duration - drop.headDuration)
         simulation.splat(
-          drop.threadX + drop.drift * drop.timer + (Math.random() - 0.5) * 0.002,
-          entry.thread,
+          x + (Math.random() - 0.5) * 0.002,
+          entry,
           (lateral * 0.3 + (Math.random() - 0.5) * 0.2) * delta,
           -drop.strength * 0.08 * delta,
           new THREE.Vector3(0.22 * fade, 0.22 * fade, 0.22 * fade),

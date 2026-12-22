@@ -33,12 +33,9 @@ seconds it exists for:
   `--fds-ink` and `--fds-ink-subtle`, in the free space beside the reading
   column on wide screens and below the links on a phone, held at
   `--site-still-ink-max`.
-- **Changed:** from 48rem up, drops enter to the right of the reading column
-  and lean toward it, so the plumes brush the text rather than bury it. The
-  edge is measured from the column itself and followed on resize. Phones are
-  unchanged.
-- **Changed:** the second drop follows the first after two to three seconds;
-  the interval after that is the one the sketch uses.
+- **Not changed, after trying:** where, when and how the drops fall. Placing
+  them beside the column and below the waterline was built, judged on the running
+  page and taken back (design §2).
 - **Changed:** while the text blends, the focus indicator is drawn by an
   element outside the blended layer, in `--fds-focus`, at the focused
   control's bounds. In the still state the native outline stays.
@@ -53,14 +50,12 @@ seconds it exists for:
   pauses and starts the simulation, remembers the choice under `frufus.motion`,
   follows `prefers-reduced-motion` until pressed, and is not offered without
   WebGL.
-- **Changed:** a drop's head enters at the waterline, measured from the page;
-  only the thread comes from the top edge.
 - **Changed:** the switch row starts on the column edge.
 - **Changed:** the blend sources carry a slight counter-tint, so blended text is
   neutral on water in both appearances.
 
-**User-visible outcome:** the ink is in view within the first seconds, mostly
-beside the text rather than on it; the page without motion still shows ink; the
+**User-visible outcome:** the ink moves as before; the page without motion
+still shows ink; the
 focus ring is the system's colour; the mail address can be read and copied;
 the motion can be paused from the page.
 
@@ -69,15 +64,8 @@ the motion can be paused from the page.
 - **No change to the display shader** (see What Changes).
 - **No freeze-frame pause.** Pausing returns to the still ground rather than
   holding the last frame, whose contrast nobody measured (design §7).
-- **No change to the reading concept.** The contradiction between the reading
-  ground gradient (`Main.dc.html`, the `Product` paragraph of `config.yaml`)
-  and the unprotected blend (the non-negotiable, `Blend.dc.html`) is not
-  resolved here. The build keeps the blend.
-- **No change on phones' drop placement.** The column spans the whole width; a
-  drop that crosses the text is the concept there.
-- **No pre-roll of the simulation.** Stepping seconds of simulation before the
-  first frame would move the cost to the moment the page is weakest on slow
-  devices.
+- **No change to the drops.** Their entry, timing and path stay the sketch's
+  (design §2).
 - **No change to the eyebrow.** The review mentioned it; it is not a finding.
 
 ## Capabilities
@@ -89,10 +77,9 @@ None.
 ### Modified Capabilities
 
 - `ink-background`: the still ground is a picture of ink rather than any
-  ground; drops land beside the reading column on wide screens; the second
-  drop follows within the decision window; the visitor can stop and start the
+  ground; the visitor can stop and start the
   motion, which reduced motion now defers to; the reading order includes the
-  third switch; drops enter at the waterline.
+  third switch.
 - `page`: the focus ring keeps the design system's colour while the text
   blends; each link row names its destination; the mail link opens in place;
   blended text is neutral on water.
@@ -102,10 +89,10 @@ None.
 - **Code:** `src/background/StillGround.vue`, `src/background/InkBackground.vue`,
   `src/components/SitePage.vue`, `src/style.css`, `src/App.vue`,
   `src/content.ts`, `src/i18n/de.ts`, `src/i18n/en.ts`; new
-  `src/background/dropPlacement.ts`, `src/background/capability.ts`,
+  `src/background/capability.ts`,
   `src/components/FocusRing.vue`, `src/components/MotionSwitch.vue`,
   `src/focusRing.ts`, `src/motion/`.
-- **Tests:** new unit tests for drop placement and entry height, destinations,
+- **Tests:** new unit tests for destinations,
   the focus ring's geometry, motion resolution and blend tone; e2e assertions
   for a still ground that is not blank water, the focus ring's colour while
   blending, the motion switch (including unavailable storage and no WebGL),

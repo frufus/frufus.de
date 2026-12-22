@@ -1,16 +1,5 @@
 ## 1. Pure logic first
 
-- [x] 1.1 `src/background/dropPlacement.ts`: `placeDrop()` puts the entry point
-      beside the measured column edge from 48rem, leaves the sketch's placement
-      below it; `nextDropDelay()` brings the second drop within two to three
-      seconds.
-      **Verified by:** `tests/unit/drop-placement.test.ts` (bounds over every
-      random corner, head beside the column, lean toward it, narrow free space,
-      phone placement, delay ranges, two drops within five seconds).
-- [x] 1.2 `entryFor()` in the same module: the head enters at the waterline,
-      the thread at the top edge, both at the top when the line is unmeasured.
-      **Verified by:** `tests/unit/drop-placement.test.ts`, describe
-      `entryFor`.
 - [x] 1.3 `destinationOf()` in `src/content.ts`.
       **Verified by:** `tests/unit/destinations.test.ts`.
 - [x] 1.4 `ringBox()` in `src/focusRing.ts`.
@@ -33,10 +22,6 @@
       `--site-still-ink-max`.
       **Verified by:** e2e `the still ground › is a picture, not blank water`;
       reduced-motion screenshots at 1440, 768 and 390 in both appearances.
-- [x] 2.2 `InkBackground.vue` measures the column edge and the waterline at
-      start and on resize, and uses `placeDrop`, `nextDropDelay`, `entryFor`.
-      **Verified by:** seeded frame-count time series before and after
-      (`skripte/serie.mjs`), two drops on screen by four seconds of simulation.
 - [x] 2.3 The display shader's optical depth: tried, compared, reverted.
       **Verified by:** `git diff main -- src/simulation/shaders.ts` is empty.
 - [x] 2.4 The background starts and stops with `motion`; the WebGL probe moves
@@ -70,16 +55,6 @@
 
 ## 5. Second polish round (19.12.2026)
 
-- [x] 5.1 Name drops: every third drop's thread crosses the name, its head opens
-      beside the column; on a phone from the fifth drop.
-      **Verified by:** `tests/unit/drop-placement.test.ts › name drops`; frame
-      series at 1440 and 390 (review folder `after2/`).
-- [x] 5.2 Strand from the top edge to the head; head 0.065 below the line;
-      on a phone the strand stops at the line.
-      **Verified by:** `entryFor` tests; frame series.
-- [x] 5.3 Tablet: `COLUMN_MARGIN` 96 px, head never pulled back over the rows.
-      **Verified by:** `drop-placement.test.ts › keeps the head clear of the
-      rows on a tablet`.
 - [x] 5.4 Still ceiling per appearance (light 0.1, dark 0.07).
       **Verified by:** `tests/unit/still-ground-contrast.test.ts`.
 - [x] 5.5 Mail row without arrow.
@@ -92,3 +67,10 @@
 - [x] 5.7 `config.yaml`: legibility is the blend's alone; "Reading ground"
       names the still-ceiling measurement.
       **Verified by:** `openspec validate review-polish`.
+
+## 6. The drops, taken back (22.12.2026)
+
+- [x] 6.1 Drop spawning, timing and injection are the ones from before this
+      change; `dropPlacement.ts`, its tests and the measuring hooks are removed.
+      **Verified by:** `git diff main -- src/background/InkBackground.vue` shows
+      no difference from the drops section on, except `giveUp()`.

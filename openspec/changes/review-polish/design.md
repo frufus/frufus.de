@@ -35,41 +35,24 @@ filter regions are generous — the result was straight cut edges. And an
 absolutely positioned SVG takes its width from its `viewBox` rather than from
 `right: 0`, so the wide-screen rule sets the width explicitly.
 
-## 2. Drops land beside the reading column from 48rem
+## 2. The drops fall as they always did
 
-**Chosen.** `dropPlacement.ts` takes the column's right edge, measured from the
-rendered list of links (`[data-reading-edge]`) at start and on resize, and places
-the entry point between that edge plus 48 px and 72 % of the width. Seven drops
-in ten step toward the column, so the plumes brush the text rather than avoid
-it. The head's own travel while it is injected is reserved on the column side,
-so the dense part lands beside the column even when it moves toward it; the
-thread that follows may cross, which is the concept.
+**Chosen (Nico, 22.12.2026).** Where, when and how a drop falls is the sketch's
+own behaviour, unchanged from before this change: the whole drop enters at the
+top edge, anywhere from 4% to 80% of the width, every nine to sixteen seconds,
+and passes through the name, the sentence and the links on its way.
 
-The right limit started at 90 %, then 80 %. Time series showed the plume cut
-off at the screen edge in both: it spreads a couple of hundred pixels each way
-as it mushrooms, and the simulation's wind carries it further right as it
-sinks. 72 % keeps the whole plume in view at 1440 px.
+**Rejected after building it: placing the drops.** Two rounds moved the head
+beside the column and below the waterline, brought the second drop forward, and
+drew a strand from the top edge to the head, every third one through the name.
+The strand rendered as a row of dots and the drop fell apart into two events.
+Judged on the running page, the result was worse than what it replaced, and the
+placement code is gone.
 
-Below 48rem the edge is null and the sketch's own placement applies: the column
-is the whole width there, and a drop that crosses the text is the point.
-
-**Rejected: a fixed fraction for the column edge.** The column is `34rem`; a
-fraction is right at one width and wrong at all others, and wrong silently.
-
-**Rejected: masking or repelling ink from the column.** Rejected for the same
-reason as in the first change (design §1 of `2026-09-01-one-page-site`): the
-ink and the text are meant to share the space. This change only moves where the
-ink starts.
-
-## 3. The second drop within the decision window
-
-**Chosen.** The first drop still falls at 0.4 s; the second follows after two to
-three seconds; after that, the sketch's nine to sixteen. The slow motion factor
-(0.55) stays: it is the sketch's character.
-
-**Rejected: a pre-roll** — stepping a few seconds of simulation before the first
-frame. It moves the cost to the moment a slow device is weakest and delays the
-first frame, which is when the still state shows and the text is unblended.
+**The cost, named.** Ink can come to rest on the sentence and the links, and in
+the first seconds the drop is cut by the top edge. Both were findings of the
+review; both are accepted. The motion switch (§7) is the way out for a reader
+the ink disturbs.
 
 ## 4. The focus ring is drawn outside the blend
 
@@ -172,42 +155,6 @@ resume, but a frozen plume is exactly the "bad spot made permanent" the still
 state exists to prevent: the text would have to stop blending over an arbitrary
 picture whose contrast nobody measured.
 
-## 8. The ink enters at the waterline
-
-The artboards draw the drop as a thread from the top edge down to the line and
-a cloud that opens below it (`WasserlinieDark.dc.html`: the thread rect ends
-just above the line at 336 of 760, the core ellipses sit below it). The build
-injected the whole drop at the top edge, so on a wide screen the head
-mushroomed in the air above the line, cut off by the viewport, and crossed the
-line into the header.
-
-**Chosen.** `entryFor()` puts the head — everything that blooms — just below
-the line, measured from `[data-waterline]` at start and on resize, and keeps the
-thread entering at the top edge. "Just below" is `HEAD_BELOW_LINE`, 4.5 % of
-the viewport height: the head is a Gaussian splat whose visible edge lies about
-that far from its centre. Centred on the line itself (the first version, series
-`linie_*`), the upper half of the fresh head bloomed in the air; offset (series
-`kopf_*`, 1.5 / 4 / 8 s), its top touches the line from below. Above the line there is now at most the thin
-thread; the cloud opens in the water. A missing or off-screen line falls back to
-the top edge.
-
-**Checked on a seeded time series at equal simulation time**
-(`arbeitsbilder/oben_*` against `linie_*`, 1440 and 390, light, at 4, 8 and 15 s
-of simulation). Before: at 4 s a black mass hangs from the top edge across the
-line next to the name. After: nothing above the line, the head opens just below
-it, beside the column.
-
-**What the images do not show: the thread.** The trailing thread is a faint,
-narrow injection, and in none of the after images is it visible above the line —
-at these sample times it has either not sunk far or has already cleared. So,
-honestly, the drop now looks as if it enters at the line. Keeping the thread at
-the top edge costs nothing and is what the artboard draws; moving it to the line
-as well would have looked the same in every image taken here, and was not taken
-only for that reason.
-
-**Rejected: a thread drawn above the line by the page.** A second drawing of the
-ink, outside the simulation, would neither move nor repaint like it.
-
 ## 9. The switch row starts on the column edge
 
 The language switch's own padding put the "D" at 72 px while everything else
@@ -233,29 +180,6 @@ line at 0.012.
 
 ## 11. Second polish round (19.12.2026)
 
-**Name drops.** Every third drop, starting with the second, has its thread
-leave the top edge over the right half of the name, hang straight down through
-the letters to the name's baseline, and slant from there to a head that opens
-in the water beside the column. Only the thread crosses the name; the head and
-its cloud never sit on the sentence or the links. On a phone this starts with
-the fifth drop, so the first seconds stay clear.
-
-*Rejected:* the head itself falling from the top over the name (Nico's option
-B, taken literally). In frame series at 1440 px it bloomed over the name and
-the line and left a grey veil over the end of the sentence for 20–30 s — the
-very "ink resting on the text" the change exists to prevent.
-
-**The first drop reads as a drop.** A head that opens in the water was never
-seen falling, so a thin strand is drawn from the top edge down to it for the
-drop's whole duration. The head sits 0.065 viewport heights below the line
-(was 0.045, which left a soft halo 15–20 px above it). On a phone the strand
-stops at the line: below it would run across the sentence and every row.
-
-**Tablet.** `COLUMN_MARGIN` is 96 px, at least the head's visible radius.
-Where that leaves no room inside the right limit (768–900 px), the head enters
-at the nearest clear point and the screen edge cuts the plume, rather than
-being pulled back over the rows.
-
 **Still ceiling per appearance.** Light 10 %, dark 7 %, each its own measured
 ceiling. The dark one stays where it is: above 7 % the sentence's grey falls
 below 4.5:1 on the ink, and the still state owes that floor.
@@ -268,18 +192,12 @@ superseded by this change and deliberately left in the artboard as a record.
 **Mail row without an arrow.** The arrow says "leaves the site"; mail opens the
 mail program in place.
 
-**Not changed: the first drop's clock.** At 2560 px under SwiftShader there
-was no ink after 4 s. Measured: 6 frames in 4 s of wall time, so the
-frame-bound simulation clock had reached 0.2 s of the 0.4 s before the first
-drop. On a real GPU 0.4 s is about 24 frames. Binding the first drop to the
-wall clock would only matter on a device that also fails the frame budget.
-
 ## Risks
 
 - **Third-party behaviour: SwiftShader timing.** Every visual comparison here
   ran on a software renderer at a few frames per second. Frame-count sampling
   corrects the simulation time, but nothing here measured a real GPU's frame
-  rate, and drop placement was judged on these images.
+  rate.
 - **The focus ring is script while blending.** If `FocusRing.vue` fails, the
   control's own outline is hidden while the text blends. The ring renders
   whenever `backgroundRunning` is true; both are set by the same code path.
