@@ -4,9 +4,8 @@
 
 Where a WebGL context cannot be obtained, the page SHALL render its content in
 full and present a still ground drawn from the same tokens. The still ground
-SHALL be a picture of ink — never blank water — placed where the moving ink
-would be: beside the reading column on wide screens, below the links on a
-phone. Its densest point SHALL NOT exceed `--site-still-ink-max`.
+SHALL be a picture of ink — never blank water — placed clear of the unblended
+text: beside the reading column on wide screens, below the links on a phone. Its densest point SHALL NOT exceed `--site-still-ink-max`.
 
 #### Scenario: WebGL is unavailable
 
@@ -94,69 +93,6 @@ never receive focus.
 
 ## ADDED Requirements
 
-### Requirement: Drops land beside the reading column on wide screens
-
-From a viewport width of 48rem, every drop SHALL enter to the right of the
-reading column's right edge, and SHALL lean toward the column more often than
-away from it, so that plumes reach the text with their outer veil rather than
-with their head. The edge SHALL be measured from the rendered column, not assumed, and
-SHALL be measured again when the viewport changes size. Below 48rem the column
-spans the width, and drops SHALL enter across it as before.
-
-#### Scenario: A drop enters on a desktop viewport
-
-- **WHEN** a drop is spawned on a viewport of 1440 by 900 pixels
-- **THEN** its entry point lies to the right of the reading column's right edge
-  plus a margin
-- **AND** no further right than nine tenths of the width
-
-#### Scenario: A drop enters on a tablet
-
-- **WHEN** a drop is spawned on a viewport between 768 and 900 pixels wide
-- **THEN** its head enters at least the margin — no less than the head's own
-  visible radius — to the right of the column,
-  even if the screen edge cuts the plume
-
-#### Scenario: The window is resized
-
-- **WHEN** the viewport is resized while the simulation runs
-- **THEN** the next drop is placed against the column edge measured after the
-  resize
-
-#### Scenario: A drop enters on a phone
-
-- **WHEN** a drop is spawned below 48rem
-- **THEN** it may enter anywhere across the column, as before
-- **AND** its head opens below the links
-- **AND** its strand hangs only above the waterline, so neither the sentence
-  nor a link row carries ink in the first five seconds
-
-### Requirement: Some drops fall through the name
-Every third drop, starting with the second, SHALL fall through the name: its
-thread leaves the top edge over the name's right half and crosses the
-letters, while its head opens in the water like any other drop's. On a phone
-this SHALL begin with the fifth drop.
-
-
-#### Scenario: A drop falls through the name
-
-- **WHEN** the second drop is spawned on a viewport of 1440 by 900 pixels
-- **THEN** its thread crosses the name's letters
-- **AND** its head opens to the right of the reading column plus the margin,
-  so no dense ink comes to rest on the sentence or the links
-
-### Requirement: The ink is on screen within the decision window
-
-The second drop SHALL follow the first within three seconds, so that a visitor
-who decides in about five seconds has seen ink below the waterline. Every later
-drop SHALL keep the sketch's interval.
-
-#### Scenario: The page has been open for five seconds
-
-- **WHEN** five seconds of animation have run
-- **THEN** two drops have been spawned
-- **AND** the third is scheduled no sooner than nine seconds after the second
-
 ### Requirement: The visitor can stop and start the motion
 
 The page SHALL offer a motion switch next to the language and appearance
@@ -207,28 +143,3 @@ choice the switch SHALL follow `prefers-reduced-motion`.
 
 - **WHEN** a WebGL context cannot be created
 - **THEN** the motion switch is not rendered
-
-### Requirement: The ink enters the water at the waterline
-
-A drop's head — the ink that blooms into a cloud — SHALL enter just below the
-waterline, measured from the rendered page and measured again on resize, so
-that the head's visible edge does not rise above the line. Above the line only
-the thin thread trailing it SHALL appear, entering from the top edge.
-
-#### Scenario: A drop falls
-
-- **WHEN** a drop enters
-- **THEN** its head is centred below the waterline by its own visible radius
-- **AND** its thread is injected at the top edge
-- **AND** a thin strand joins the top edge to the head while the drop lasts, so
-  the first ink reads as a drop rather than a stain
-
-#### Scenario: The window is resized
-
-- **WHEN** the viewport changes height or the line moves with the layout
-- **THEN** the next drop's head enters below the line's new height
-
-#### Scenario: The line cannot be measured
-
-- **WHEN** the waterline element is missing or outside the viewport
-- **THEN** the head enters at the top edge, as in the sketch

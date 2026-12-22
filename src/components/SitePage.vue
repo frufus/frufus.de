@@ -7,20 +7,18 @@
         <span>{{ t('site.location') }}</span>
       </p>
 
-      <h1 class="site-name" data-ink-name>{{ t('person.name') }}</h1>
+      <h1 class="site-name">{{ t('person.name') }}</h1>
 
       <!--
         In flow, immediately under the name, rather than positioned at a fixed
         offset: it has to stay on the name's baseline when the sentence, the
         language or the viewport changes its length.
       -->
-      <div class="site-waterline" aria-hidden="true" data-waterline></div>
+      <div class="site-waterline" aria-hidden="true"></div>
 
       <p class="site-sentence">{{ t('person.sentence') }}</p>
 
-      <!-- data-reading-edge: the background measures the column's right edge
-           here, to drop the ink beside the text rather than on it. -->
-      <ul class="site-links" data-reading-edge>
+      <ul class="site-links">
         <li v-for="link in links" :key="link.key">
           <a
             class="site-link"
