@@ -71,6 +71,7 @@ const VEC4 = 16
 export const WANTED: readonly GPUFeatureName[] = [
   'float32-blendable',
   'float32-filterable',
+  'timestamp-query',
 ]
 
 type ParamValues = Partial<Record<keyof typeof PARAMS, readonly number[]>>
