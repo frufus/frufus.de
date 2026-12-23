@@ -13,7 +13,7 @@ import { expect, test } from '@playwright/test'
 const appearances = ['light', 'dark'] as const
 const languages = ['de', 'en'] as const
 
-test.describe('the two switches', () => {
+test.describe('the switches', () => {
   test('the appearance choice survives a reload with no flash of the other', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
@@ -71,6 +71,30 @@ for (const appearance of appearances) {
 }
 
 /*
+ * Paused by the switch rather than by the system: the same still state, reached
+ * the other way, and the switch itself is then part of what is scanned.
+ */
+for (const appearance of appearances) {
+  test(`no accessibility violations with motion paused: ${appearance}`, async ({ page }) => {
+    await page.addInitScript((theme) => {
+      localStorage.setItem('frufus.appearance', theme)
+    }, appearance)
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await page.getByRole('button', { name: /bewegung|motion/i }).click()
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.locator('.site-still')).toBeVisible()
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+
+    expect(results.violations).toEqual([])
+  })
+}
+
+/*
  * Run in both languages: the German sentence is the longer one and wraps to
  * more lines, so a layout promise that holds in English can still fail here.
  */
@@ -101,3 +125,40 @@ for (const language of languages) {
     await expect(page.locator('.site-sentence')).toBeInViewport()
   })
 }
+
+test('every link row stays on one line at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('h1')).toBeVisible()
+
+  for (const row of await page.locator('.site-link-text').all()) {
+    const lines = await row.evaluate((element) => {
+      const height = element.getBoundingClientRect().height
+      const lineHeight = parseFloat(getComputedStyle(element.firstElementChild!).lineHeight)
+      return Math.round(height / lineHeight)
+    })
+    expect(lines).toBe(1)
+  }
+})
+
+test('the switch row starts on the column edge', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('h1')).toBeVisible()
+
+  const [column, label, target] = await page.evaluate(() => {
+    const name = document.querySelector('.site-name')!
+    const range = document.createRange()
+    range.selectNodeContents(name)
+    const first = document.querySelector('.site-switch--wide > span')!
+    return [
+      range.getBoundingClientRect().left,
+      first.getBoundingClientRect().left,
+      document.querySelector('.site-switch--wide')!.getBoundingClientRect().width,
+    ]
+  })
+
+  expect(Math.abs(label - column)).toBeLessThanOrEqual(2)
+  expect(target).toBeGreaterThanOrEqual(44)
+})

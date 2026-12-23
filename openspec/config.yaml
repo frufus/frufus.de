@@ -14,9 +14,12 @@ context: |
   until the scope itself is reconsidered.
 
   The visual direction is settled and recorded as artboards under
-  `docs/design/`: a reading column on the left, no opaque plate, legibility
-  carried by a gradient in canvas colour that thins out toward the free space
-  where the ink drifts, and one hairline separating air from water.
+  `docs/design/`: a reading column on the left, no opaque plate, and one
+  hairline separating air from water. Legibility is carried by the difference
+  blend alone: the text inverts whatever passes under it, ink or water, so
+  there is no ground drawn beneath it. (The artboards still show a gradient
+  in canvas colour under the column; that part is superseded — see
+  `changes/review-polish/design.md`.)
 
   ## Non-negotiable principles
 
@@ -57,8 +60,8 @@ context: |
   - Tailwind v4, CSS-first: no `tailwind.config.js`, no PostCSS pipeline
   - `@frufus/design-system` as a git dependency pinned to a commit — it is not
     published to a registry; see `docs/adr/0001-design-system-as-git-dependency.md`
-  - three.js for the fluid simulation, ported from the `ink` project
-    (`src/simulation/`, `src/postprocessing/`)
+  - WebGL 2, without a library, for the simulation of ink in water
+    (`src/simulation/`)
   - vue-i18n for the two languages
   - Vitest for units, Playwright for a thin end-to-end layer including axe
   - ESLint, Prettier, `vue-tsc`
@@ -78,12 +81,17 @@ context: |
   - **Core** — the dense head of a drop (`--fds-ink`).
   - **Waterline** — the single hairline that separates air from water and runs
     the full width, across the reading column and the ink alike.
-  - **Reading ground** — the gradient in water colour that guarantees the
-    contrast floor under the text. It thins toward the free space; its minimum
-    coverage is a measured token.
-  - **Drop** — one burst of ink: a dense head carrying momentum, then a thin
-    trailing thread. Sinking, mushrooming and curling emerge from the
+  - **Reading ground** — no longer anything drawn. The name survives in
+    `tools/measure-reading-ground.mjs`, which measures how much ink the still
+    ground may hold before unblended text misses its contrast floor; that
+    ceiling, per appearance, is the only thing the term still refers to.
+  - **Drop** — one body of ink, or two or three that fall together, heavier than
+    the water it lands in. Sinking, mushrooming and curling emerge from the
     simulation, not from the emitter.
+  - **Layer** — one of the nested surfaces a drop is made of. The flow stretches
+    them; what the eye sees as veils are layers seen at an angle.
+  - **Level** and **pace** — how fine the simulation is, and how much drawing it
+    is allowed. The first is chosen once, the second follows the load.
   - **Appearance** — light or dark. Set on the document, never handed to a
     component.
 

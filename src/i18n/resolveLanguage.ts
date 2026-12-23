@@ -1,3 +1,5 @@
+import { localStore } from '@/storage'
+
 export const LANGUAGES = ['de', 'en'] as const
 export type Language = (typeof LANGUAGES)[number]
 
@@ -29,7 +31,7 @@ export function resolveLanguage(stored: unknown, preferred: readonly string[] = 
 }
 
 /** Reads the stored choice, tolerating a storage that throws or is disabled. */
-export function readStoredLanguage(storage: Storage | undefined = globalThis.localStorage): unknown {
+export function readStoredLanguage(storage: Storage | undefined = localStore()): unknown {
   try {
     return storage?.getItem(STORAGE_KEY) ?? null
   } catch {
@@ -39,7 +41,7 @@ export function readStoredLanguage(storage: Storage | undefined = globalThis.loc
 
 export function writeStoredLanguage(
   language: Language,
-  storage: Storage | undefined = globalThis.localStorage,
+  storage: Storage | undefined = localStore(),
 ): void {
   try {
     storage?.setItem(STORAGE_KEY, language)

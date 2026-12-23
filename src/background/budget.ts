@@ -1,80 +1,209 @@
+import type { Effort, TankDetail } from '@/simulation/tank'
+
 /*
  * What the simulation may cost on this device.
  *
- * The `ink` sketch runs a 1440 dye grid and a 256 physics grid, which is a
- * sketch's budget on a desktop GPU rather than a business card's budget on a
- * phone. These levels are the documented values the site uses instead, and the
- * choice is a pure function so it can be tested without a GPU.
+ * Two things can give. The LEVEL is how fine the water and the ink are; it is
+ * chosen once, by timing this device, because changing it means emptying the
+ * tank. The PACE is how often and with how many layers the ink is drawn; it
+ * moves up and down while the page is open, and the water never notices.
+ *
+ * Everything here is a pure function or a plain state machine, so it can be
+ * tested without a GPU.
  */
 
-export interface Level {
-  simulation: number
-  dye: number
+export interface Level extends TankDetail {
+  /** Layers drawn for each one stored. */
+  between: number
+  /** Most device pixels per CSS pixel. */
   pixelRatio: number
 }
 
-/** Coarsest first. The index is the whole state of the budget. */
+/* A settled drop always renews a third of its layers at a time (tank.ts). */
+const shares = 3
+
+/** Coarsest first. */
+// prettier-ignore
 export const LEVELS: readonly Level[] = [
-  { simulation: 64, dye: 256, pixelRatio: 1 },
-  { simulation: 128, dye: 512, pixelRatio: 1 },
-  { simulation: 192, dye: 768, pixelRatio: 1.5 },
-  { simulation: 256, dye: 1024, pixelRatio: 2 },
+  { flow: 56, around: 80, along: 72, layers: 24, between: 2, specks: 60_000, shares, keep: 5.5, pixelRatio: 1 },
+  { flow: 64, around: 104, along: 90, layers: 28, between: 3, specks: 80_000, shares, keep: 5.5, pixelRatio: 1.5 },
+  { flow: 76, around: 128, along: 104, layers: 36, between: 3, specks: 120_000, shares, keep: 5.5, pixelRatio: 1.5 },
+  { flow: 88, around: 144, along: 116, layers: 40, between: 4, specks: 150_000, shares, keep: 7.5, pixelRatio: 2 },
+  { flow: 100, around: 160, along: 128, layers: 48, between: 5, specks: 200_000, shares, keep: 7.5, pixelRatio: 2 },
 ]
 
-export interface DeviceSignals {
+export interface Pace {
+  /** Seconds between two pictures, at least. */
+  gap: number
+  /** How many drops are drawn afresh in each. */
+  turns: number
+  /** Layers fewer than the level's `between`. */
+  fewer: number
+  /** How many times more layers a young drop gets, whose thin parts would show single ones. */
+  rich: number
+}
+
+/** Finest first. Only the last rungs cost layers. */
+export const PACES: readonly Pace[] = [
+  { gap: 0.0145, turns: 4, fewer: 0, rich: 3 },
+  { gap: 0.0145, turns: 2, fewer: 0, rich: 3 },
+  { gap: 0.0145, turns: 1, fewer: 0, rich: 3 },
+  { gap: 0.0145, turns: 1, fewer: 0, rich: 2 },
+  { gap: 0.0145, turns: 1, fewer: 0, rich: 1 },
+  { gap: 0.023, turns: 1, fewer: 0, rich: 1 },
+  { gap: 0.032, turns: 1, fewer: 0, rich: 1 },
+  { gap: 0.032, turns: 1, fewer: 1, rich: 1 },
+  { gap: 0.032, turns: 1, fewer: 2, rich: 1 },
+  { gap: 0.032, turns: 1, fewer: 3, rich: 1 },
+]
+
+/** The pace a coarse level starts at, and any level that had to be stepped down to. */
+const MODEST_PACE = 4
+
+export function effortOf(level: number, pace: number): Effort {
+  const { turns, fewer, rich } = PACES[pace]
+  return { turns, between: Math.max(1, LEVELS[level].between - fewer), rich }
+}
+
+/** The size of the picture in device pixels. */
+export function pictureSize(
+  level: number,
+  width: number,
+  height: number,
+  devicePixelRatio: number,
+): [number, number] {
+  const ratio = Math.min(devicePixelRatio, LEVELS[level].pixelRatio)
+  return [Math.round(width * ratio), Math.round(height * ratio)]
+}
+
+export interface Timing {
+  /** Milliseconds for one step of the water and one drawn drop, at level 0. */
+  water: number
+  ink: number
   width: number
   height: number
-  devicePixelRatio?: number
-  /** navigator.deviceMemory, in GB. Absent on most browsers. */
-  deviceMemory?: number
-  hardwareConcurrency?: number
+  devicePixelRatio: number
 }
 
-/**
- * The level to start at.
- *
- * Screen size decides the ceiling — a phone never needs a 1024 dye grid — and
- * the two capability hints only ever pull it down, never up, because their
- * absence is the common case and must not read as "powerful".
- */
-export function chooseLevel(signals: DeviceSignals): number {
-  const area = signals.width * signals.height
-
-  let level = 3
-  if (area < 500_000) level = 1
-  else if (area < 1_200_000) level = 2
-
-  const memory = signals.deviceMemory
-  if (typeof memory === 'number' && memory <= 4) level -= 1
-
-  const cores = signals.hardwareConcurrency
-  if (typeof cores === 'number' && cores <= 4) level -= 1
-
-  return Math.max(0, Math.min(LEVELS.length - 1, level))
+/** What one picture will take at a level, in milliseconds, going by level 0. */
+export function expectedCost(level: number, timing: Timing): number {
+  const cells = (l: number) => LEVELS[l].flow ** 3
+  /* Drawing goes by layers and pixels, and only a share of a settled drop is
+     drawn at a time. */
+  const drawing = (l: number) => {
+    const { around, along, layers, between } = LEVELS[l]
+    const [w, h] = pictureSize(l, timing.width, timing.height, timing.devicePixelRatio)
+    return around * along * layers * between * w * h
+  }
+  return (
+    (timing.water * cells(level)) / cells(0) +
+    (timing.ink * drawing(level)) / drawing(0) / shares
+  )
 }
 
-/** One step coarser, or `null` when there is nothing coarser left to try. */
-export function stepDown(level: number): number | null {
-  return level <= 0 ? null : level - 1
+/** The finest level this device can hold, and the pace to start it at. */
+export function chooseLevel(timing: Timing): { level: number; pace: number } {
+  let level = 0
+  for (let l = 1; l < LEVELS.length; l++) if (expectedCost(l, timing) < 28) level = l
+  if (level < 3) return { level, pace: MODEST_PACE }
+  return { level, pace: expectedCost(level, timing) > 14 ? 2 : 0 }
 }
 
 /**
  * Whether the frame budget is being missed persistently rather than once.
  *
- * Two numbers, both chosen against a specific failure:
- *
  * `budgetMs` is 50 — about 20 frames a second — not 33. A background that is
  * merely not smooth is still doing its job; one that is a slideshow is not.
- * Reaching for 30 fps means degrading devices that were fine.
- *
- * `run` is 90 frames, several seconds rather than one. The first version used
- * 30 and stepped down almost immediately on a slow renderer — and because a
- * step down rebuilds the grids, every step wiped the ink. The background ran,
- * rendered, and stayed empty, which is a far worse failure than being slow.
- *
- * `samples` is newest-last.
+ * `run` is 90 frames, several seconds rather than one. `samples` is newest-last.
  */
-export function isOverBudget(samples: readonly number[], budgetMs = 50, run = 90): boolean {
+export function isOverBudget(
+  samples: readonly number[],
+  budgetMs = 50,
+  run = 90,
+): boolean {
   if (samples.length < run) return false
   return samples.slice(-run).every((frame) => frame > budgetMs)
+}
+
+/** What the governor asks for before a picture. */
+export type Verdict = 'go on' | 'coarser level' | 'give up'
+
+/**
+ * Keeps the pace the device can hold.
+ *
+ * Down after a run of late pictures. Up again, one rung, after a calm while: a
+ * passing bottleneck must not cost quality for good. If the rung that was won
+ * back turns out to be too much, the next try waits twice as long.
+ * Calm is counted in pictures as well as in seconds, or a device that draws five
+ * a second would be promoted before it had shown that it is late.
+ *
+ * Off the last rung there is only a coarser level, which has to wait until the
+ * water is clear, and below the coarsest level only the still ground.
+ */
+export function createGovernor(start: { level: number; pace: number }) {
+  const finest = start.pace
+  let { level, pace } = start
+  let late = 0
+  let seen = 0
+  let changedAt = 0
+  let climbedAt = -Infinity
+  let patience = 6
+  let waiting = false
+  let samples: number[] = []
+
+  const change = (to: number, now: number) => {
+    pace = to
+    late = 0
+    seen = 0
+    changedAt = now
+    samples = []
+  }
+
+  return {
+    get level() {
+      return level
+    },
+    get pace() {
+      return pace
+    },
+
+    /** `now` in seconds, `took` in milliseconds since the last picture. */
+    observe(now: number, took: number): Verdict {
+      /* The first pictures after a change are slow for reasons of their own. */
+      if (++seen > 20) {
+        late = took > PACES[pace].gap * 1550 ? late + 1 : Math.max(0, late - 0.5)
+        samples = [...samples.slice(-89), took]
+      }
+
+      if (pace === PACES.length - 1 && level === 0) {
+        if (isOverBudget(samples)) return 'give up'
+        /* Late, but no slideshow: nothing left to change, so nothing is. */
+        if (late > 10) {
+          late = 0
+          changedAt = now
+        }
+      }
+
+      if (late > 10) {
+        if (now - climbedAt < 12) patience = Math.min(120, patience * 2)
+        if (pace < PACES.length - 1) {
+          change(pace + 1, now)
+        } else {
+          change(pace, now)
+          waiting = true
+        }
+      } else if (pace > finest && !waiting && seen > 60 && now - changedAt > patience) {
+        change(pace - 1, now)
+        climbedAt = now
+      }
+      return waiting ? 'coarser level' : 'go on'
+    },
+
+    /** Called once the water is clear, right before the coarser tank is made. */
+    stepDown(now: number) {
+      waiting = false
+      level = Math.max(0, level - 1)
+      change(MODEST_PACE, now)
+    },
+  }
 }

@@ -20,9 +20,20 @@
 
       <ul class="site-links">
         <li v-for="link in links" :key="link.key">
-          <a class="site-link" :href="link.href" target="_blank" rel="noreferrer">
-            <span class="site-link-label">{{ t(link.label) }}</span>
+          <a
+            class="site-link"
+            :href="link.href"
+            :target="link.newTab ? '_blank' : undefined"
+            rel="noreferrer"
+          >
+            <span class="site-link-text">
+              <span class="site-link-label">{{ t(link.label) }}</span>
+              <span class="site-link-destination">{{ link.destination }}</span>
+            </span>
+            <!-- The arrow says "leaves this site": a mail link opens the mail
+                 program, not a page, so it carries none. -->
             <svg
+              v-if="link.newTab"
               aria-hidden="true"
               focusable="false"
               width="16"
@@ -45,6 +56,7 @@
         <div class="site-switches">
           <LanguageSwitch />
           <AppearanceSwitch />
+          <MotionSwitch />
         </div>
       </div>
     </main>
@@ -57,20 +69,26 @@ import { useI18n } from 'vue-i18n'
 
 import AppearanceSwitch from '@/components/AppearanceSwitch.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
+import MotionSwitch from '@/components/MotionSwitch.vue'
 import { backgroundRunning } from '@/background/state'
-import { contact } from '@/content'
+import { contact, destinationOf } from '@/content'
 
 const { t } = useI18n()
 
 /*
  * Three destinations, in the order they are useful: what I build, how to reach
- * me, and where the professional record is. The mail row is a mailto rather than
- * a printed address; the address itself is still a placeholder, and the release
- * gate refuses a build that carries one.
+ * me, and where the professional record is.
+ *
+ * Each row also prints where it goes, derived from the link itself. For mail
+ * that is the point: a visitor at a machine with no mail program has to be able
+ * to read and copy the address. The mail link opens in place — a mailto in a new
+ * tab leaves an empty tab behind wherever a program does pick it up.
  */
-const links = computed(() => [
-  { key: 'github', label: 'links.github', href: contact.github },
-  { key: 'email', label: 'links.email', href: `mailto:${contact.email}` },
-  { key: 'linkedin', label: 'links.linkedin', href: contact.linkedin },
-])
+const links = computed(() =>
+  [
+    { key: 'github', label: 'links.github', href: contact.github, newTab: true },
+    { key: 'email', label: 'links.email', href: `mailto:${contact.email}`, newTab: false },
+    { key: 'linkedin', label: 'links.linkedin', href: contact.linkedin, newTab: true },
+  ].map((link) => ({ ...link, destination: destinationOf(link.href) })),
+)
 </script>

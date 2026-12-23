@@ -18,3 +18,19 @@ export const backgroundRunning = readonly(running)
 export function setBackgroundRunning(value: boolean): void {
   running.value = value
 }
+
+/*
+ * Whether the background has given up for this visit: no WebGL context could be
+ * made, the context was lost, or the device could not keep up even at the
+ * lowest level. Unlike a pause, nothing the reader can press brings it back —
+ * a device that just failed would fail again, and a start that stutters and
+ * gives up in a loop is worse than the still ground — so the motion switch
+ * goes away with it.
+ */
+const lost = ref(false)
+
+export const backgroundLost = readonly(lost)
+
+export function setBackgroundLost(value: boolean): void {
+  lost.value = value
+}
