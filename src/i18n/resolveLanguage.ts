@@ -12,9 +12,9 @@ export function isLanguage(value: unknown): value is Language {
 /**
  * Which language to start in.
  *
- * A stored choice wins. Otherwise the browser's preferences decide, and German
- * is used only when it is actually preferred — English is where anything else
- * lands, because it is the wider audience, not because it is the default.
+ * A stored choice wins. Otherwise the browser's list decides, in its order: the
+ * first of our languages in it is the one the visitor would rather read. English is
+ * where any other list lands, because it is the wider audience.
  *
  * Both inputs are treated as untrusted: storage can hold anything, and
  * `navigator.languages` is absent in some environments.
@@ -24,7 +24,8 @@ export function resolveLanguage(stored: unknown, preferred: readonly string[] = 
 
   for (const tag of preferred) {
     if (typeof tag !== 'string') continue
-    if (tag.toLowerCase().split('-')[0] === 'de') return 'de'
+    const language = tag.toLowerCase().split('-')[0]
+    if (isLanguage(language)) return language
   }
 
   return 'en'
