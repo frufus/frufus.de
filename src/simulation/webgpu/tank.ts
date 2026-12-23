@@ -354,7 +354,7 @@ export async function createTank(
           layout: pipelineLayout,
           vertex: { module },
           fragment: { module, targets: [targets[name]!] },
-          primitive: { topology: 'triangle-strip' },
+          primitive: { topology: name === 'layer' ? 'triangle-strip' : 'triangle-list' },
         })
       }
       return program
@@ -758,7 +758,7 @@ export async function createTank(
             points: speckPoints,
             flow: flows[0],
           })
-          pass.draw(4, Math.floor(specks / 8) - 1)
+          pass.draw(6 * (Math.floor(specks / 8) - 1))
         }
       })
     }

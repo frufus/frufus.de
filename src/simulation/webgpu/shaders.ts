@@ -231,7 +231,9 @@ export function tankShaders(layout: Layout) {
          never leave the range of the cells it came from. */
       advect: {
         uses: { flow: 'flow', carried: 'flow', out: 'flowOut' },
-        compute: overCells(`${BACK} textureStore(out, c, vec4f(sample_at(carried, y), 0.0));`),
+        compute: overCells(
+          `${BACK} textureStore(out, c, vec4f(sample_at(carried, y), 0.0));`,
+        ),
       },
 
       correct: {
@@ -478,14 +480,18 @@ fn corner(base: i32, v: i32) -> vec4f { return points[base + (v & 1) * AROUND + 
         uses: { points: 'points', flow: 'flow' },
         vertex: `
 struct Dot { @builtin(position) position: vec4f, @location(0) velocity: vec3f, @location(1) corner: vec2f }
-@vertex fn dot_at(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> Dot {
-  let n = i32(instance);
+/* Two triangles per dot, all in one go: an instance of four corners each would cost
+   the graphics card more than the dots themselves. */
+const CORNERS = array<vec2f, 6>(vec2f(-0.5, -0.5), vec2f(0.5, -0.5), vec2f(-0.5, 0.5),
+  vec2f(-0.5, 0.5), vec2f(0.5, -0.5), vec2f(0.5, 0.5));
+@vertex fn dot_at(@builtin(vertex_index) vertex: u32) -> Dot {
+  let n = i32(vertex / 6u);
   let x = points[p.which.x * SPECKS + n * 8 + n % 8].xyz;
   let wide = n % 16 == 0;
   let q = (x.xy - ORIGIN.xy) / SIZE.xy;
   var o: Dot;
   o.velocity = vec3f(sample_at(flow, x).xy, select(1.0, 0.004, wide));
-  o.corner = vec2f(f32(vertex & 1u), f32(vertex >> 1u)) - 0.5;
+  o.corner = CORNERS[vertex % 6u];
   if (any(q < vec2f(0.0)) || any(q > vec2f(1.0))) { o.position = vec4f(9.0, 9.0, 9.0, 1.0); return o; }
   let reach = select(3.0, 17.0, wide) / vec2f(${mapWide}.0, ${mapHigh}.0);
   o.position = vec4f((q + o.corner * reach) * 2.0 - 1.0, 0.0, 1.0);
