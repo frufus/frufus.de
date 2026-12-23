@@ -361,6 +361,11 @@ body {
   margin-inline-start: calc(-1 * var(--fds-space-2));
 }
 
+/* Before the script, or without it, the switches would switch nothing. */
+[data-prerendered] .site-switches {
+  visibility: hidden;
+}
+
 /* The design system's own focus ring, on this project's own controls. */
 .site-switch:focus-visible,
 .site-link:focus-visible {

@@ -71,7 +71,8 @@ const LOADS = [
 ]
 
 for (const file of text) {
-  const source = readFileSync(file, 'utf8')
+  /* A link is somewhere to go, not something the page loads. */
+  const source = readFileSync(file, 'utf8').replace(/<a\s[^>]*>/gi, '')
   const found = new Set()
 
   for (const pattern of LOADS) {
@@ -104,6 +105,21 @@ for (const file of files.filter((f) => f.endsWith('.css'))) {
       failures.push(`${show(file)}  references a face that was not shipped: ${reference}`)
     }
   }
+}
+
+/* ------------------------------------------------------------------------ *
+ * 4. The page is there without its script.
+ *
+ * tools/prerender.mjs writes it. If that step is skipped the site looks the same
+ * to everyone who tests it, and is blank to everyone whose script did not arrive.
+ * ------------------------------------------------------------------------ */
+const page = files.find((file) => show(file) === 'index.html')
+const html = page ? readFileSync(page, 'utf8') : ''
+for (const [what, pattern] of [
+  ['the name', /<h1[^>]*>[^<]+<\/h1>/],
+  ['the mail address', /href="mailto:/],
+]) {
+  if (!pattern.test(html)) failures.push(`index.html  lacks ${what} without the script`)
 }
 
 if (failures.length > 0) {
