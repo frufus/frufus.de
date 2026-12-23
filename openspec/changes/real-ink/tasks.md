@@ -19,12 +19,14 @@
 
 ## 3. The page
 
-- [x] 3.1 `InkBackground.vue` runs the tank, with the motion switch, reduced
+Built; the end-to-end suite has not been run on this change yet.
+
+- [ ] 3.1 `InkBackground.vue` runs the tank, with the motion switch, reduced
       motion, context loss and an exhausted budget as before.
       **Verified by:** e2e `tests/e2e/background.spec.ts`.
-- [x] 3.2 Ink is really drawn, in the token colours, without errors.
+- [ ] 3.2 Ink is really drawn, in the token colours, without errors.
       **Verified by:** e2e `draws ink into the water, in the token colours`.
-- [x] 3.3 The capability probe asks for WebGL 2 and float render targets.
+- [ ] 3.3 The capability probe asks for WebGL 2 and float render targets.
       **Verified by:** `tests/unit/page.test.ts`; e2e `without WebGL`.
 - [x] 3.4 `three` and `@types/three` removed.
       **Verified by:** `npm run build`, `npm run check:release`.
