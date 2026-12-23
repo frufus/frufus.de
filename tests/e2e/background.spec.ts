@@ -324,6 +324,41 @@ test.describe('the motion switch', () => {
 })
 
 test.describe('the still ground', () => {
+  /*
+   * The picture is as dark as ink is, and the text does not blend in this state. So
+   * the two may never meet: that is what stands in for a contrast floor here.
+   */
+  for (const language of ['de', 'en']) {
+    test(`stays clear of everything there is to read: ${language}`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('frufus.language', l), language)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      for (const [width, height] of [
+        [320, 568],
+        [360, 740],
+        [390, 844],
+        [768, 1024],
+        [960, 600],
+        [1440, 900],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await page.goto('/')
+        await expect(page.locator('h1')).toBeVisible()
+        const touched = await page.evaluate(() => {
+          const ink = document.querySelector('.site-still-ink')!.getBoundingClientRect()
+          const text = '.site-eyebrow, .site-name, .site-sentence, .site-links, .site-switches'
+          return Array.from(document.querySelectorAll(text))
+            .filter((element) => {
+              const box = element.getBoundingClientRect()
+              const beside = box.right <= ink.left || box.left >= ink.right
+              return !beside && box.bottom > ink.top && box.top < ink.bottom
+            })
+            .map((element) => element.className)
+        })
+        expect(touched, `${width} × ${height}`).toEqual([])
+      }
+    })
+  }
+
   test('is a picture, not blank water', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')

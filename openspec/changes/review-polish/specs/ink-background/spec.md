@@ -5,7 +5,8 @@
 Where a WebGL context cannot be obtained, the page SHALL render its content in
 full and present a still ground drawn from the same tokens. The still ground
 SHALL be a picture of ink — never blank water — placed clear of the unblended
-text: beside the reading column on wide screens, below the links on a phone. Its densest point SHALL NOT exceed `--site-still-ink-max`.
+text: beside the reading column on wide screens, below the links on a phone. It SHALL be shown at full strength and SHALL NOT
+touch anything there is to read.
 
 #### Scenario: WebGL is unavailable
 
@@ -36,14 +37,19 @@ text: beside the reading column on wide screens, below the links on a phone. Its
 - **THEN** some pixels there differ from `--fds-canvas`
 - **AND** the test suite fails if none do
 
-#### Scenario: The still ground holds more ink than the ceiling allows
+#### Scenario: The still ground meets the text
 
-- **WHEN** the still ground's opacity is anything other than
-  `var(--site-still-ink-max)`, or the light or dark value behind it exceeds
-  that appearance's ceiling as `tools/measure-reading-ground.mjs --still`
-  measures it
-- **THEN** the test suite fails, because the contrast floors of the unblended
-  text were measured against that ceiling
+- **WHEN** the still ground is shown, at any size from 320 to 1440 pixels wide and in
+  either language
+- **THEN** its picture touches neither the name, the sentence, the links nor the
+  switches
+- **AND** the test suite fails if it does, because unblended text would lose its
+  contrast on it for good
+
+#### Scenario: The ink is only on its way
+
+- **WHEN** the page has loaded and the simulation is still starting
+- **THEN** plain water is shown, neither the still ground nor an empty canvas
 
 ### Requirement: Reduced motion stops the simulation, it does not slow it
 
