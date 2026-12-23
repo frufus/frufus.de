@@ -25,5 +25,26 @@ density of each piece beforehand, in a compute pass: no gain.
 drops: WebGL 2 takes 9.2 ms per picture, WebGPU 7.0 ms. 5.6 ms of that go into adding
 up the layers.
 
+**The phone needed work of its own.** The first port was level with WebGL 2 on a
+PowerVR DXT-48 in Chrome 159: 26.6 pictures a second against 26, same scene, level 3,
+shown on screen. Now it is 31.4:
+
+- the layers of a drop are carried on when that drop is drawn, not in every picture;
+- every point of a layer is worked out once, and two triangles share one density;
+- all computing of a picture comes before all drawing.
+
+**Rejected after measuring there:** `r16unorm` pictures (slower, 9% of the ink lost)
+and ready-made corners for the fixed vertex stage (the gain is eaten by making them).
+
+**Time stamps have to wait for the drawing.** A phone chip computes and draws side by
+side. A mark in an empty compute pass did not wait, and for a while made WebGPU look
+slower than WebGL 2 there. The marks are now passes on the texture the work ends in.
+
+**The still ground is a picture from the simulation.** One file with the amount of ink,
+used as a mask over `--fds-ink`, so it follows the appearance. It is as dark as ink is
+and therefore stands clear of the text; the old one lay behind it and had to be so
+faint that it was a smudge. It is shown only when the ink will not move, and the canvas
+stays hidden until its first picture: an empty one is black and flashed on every load.
+
 **Risk:** a software browser cannot show a WebGPU canvas. The pictures were compared
 offscreen; the canvas itself has to be checked on real devices.

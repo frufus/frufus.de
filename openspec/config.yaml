@@ -81,10 +81,8 @@ context: |
   - **Core** — the dense head of a drop (`--fds-ink`).
   - **Waterline** — the single hairline that separates air from water and runs
     the full width, across the reading column and the ink alike.
-  - **Reading ground** — no longer anything drawn. The name survives in
-    `tools/measure-reading-ground.mjs`, which measures how much ink the still
-    ground may hold before unblended text misses its contrast floor; that
-    ceiling, per appearance, is the only thing the term still refers to.
+  - **Still ground** — what is there when the ink does not move: one drop from the
+    simulation, held still at full strength, beside the text and never behind it.
   - **Drop** — one body of ink, or two or three that fall together, heavier than
     the water it lands in. Sinking, mushrooming and curling emerge from the
     simulation, not from the emitter.

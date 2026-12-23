@@ -1,9 +1,11 @@
 <template>
+  <!-- Unseen until there is a picture: an empty canvas is black, whatever the appearance. -->
   <canvas
     v-if="mounted"
     :key="attempt"
     ref="canvas"
     class="site-background"
+    :style="{ visibility: backgroundRunning ? 'visible' : 'hidden' }"
     aria-hidden="true"
   ></canvas>
 </template>
@@ -25,6 +27,7 @@ import { webglAvailable } from '@/background/capability'
 import { readInkColours } from '@/background/inkColours'
 import {
   backgroundLost,
+  backgroundRunning,
   setBackgroundLost,
   setBackgroundRunning,
 } from '@/background/state'
