@@ -10,7 +10,9 @@ export default {
   },
   person: {
     name: 'Nico Rößel',
-    sentence: 'Software developer between Flensburg and Hamburg. A tinkerer the rest of the time.',
+    /* Held together, so the last words never stand alone on a line. */
+    sentence:
+      'Software developer between Flensburg and Hamburg. A tinkerer the rest of the time. This,\u00a0for\u00a0example.',
   },
   links: {
     github: 'GitHub',
