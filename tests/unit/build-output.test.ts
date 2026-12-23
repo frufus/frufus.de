@@ -42,6 +42,10 @@ describe('the build check fires', () => {
     expect(output).toContain('inter.woff2')
   })
 
+  it('catches a page that is blank without its script', () => {
+    expect(output).toContain('lacks the name without the script')
+  })
+
   it('does not mistake a URL in a comment for a network call', () => {
     /* The first version of this check reported three: a link in a Tailwind
        comment, one in a Vue error message and a paper citation in three.js.

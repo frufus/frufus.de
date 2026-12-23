@@ -57,6 +57,12 @@ describe('resolveLanguage', () => {
     expect(resolveLanguage(null, ['fr-FR', 'de-AT'])).toBe('de')
   })
 
+  it('follows the order of the preferences', () => {
+    expect(resolveLanguage(null, ['en-US', 'de-DE'])).toBe('en')
+    expect(resolveLanguage(null, ['fr-FR', 'en', 'de'])).toBe('en')
+    expect(resolveLanguage(null, ['fr-FR', 'de', 'en'])).toBe('de')
+  })
+
   it('lands on English for any preference that is not German', () => {
     expect(resolveLanguage(null, ['en-GB'])).toBe('en')
     expect(resolveLanguage(null, ['fr-FR', 'es'])).toBe('en')
