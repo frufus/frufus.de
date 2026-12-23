@@ -1,25 +1,26 @@
-import { oklchToLinearSrgb, parseOklch } from '@/colour.mjs'
+import { oklchToSrgb, parseOklch } from '@/colour.mjs'
 
-/** The two colours the display shader mixes between, in linear sRGB. */
-export interface InkColours {
-  thin: number[]
-  core: number[]
-}
+import type { TankColours } from '@/simulation/tank'
 
 /*
  * A custom property's computed value is the token text as it was written, not a
  * resolved colour — so what comes back here is the `oklch(...)` string, and the
  * same parser the measurement tool uses turns it into numbers. One
  * implementation, in src/colour.mjs, used by the page and by the tools.
+ *
+ * Gamma-encoded, because that is what the last pass writes to the screen: the
+ * water in the picture has to be the water around it.
  */
-export function readInkColours(element: Element): InkColours | null {
+export function readInkColours(element: Element): TankColours | null {
   const styles = getComputedStyle(element)
-  const token = (name: string) => styles.getPropertyValue(name).trim()
+  const token = (name: string) =>
+    oklchToSrgb(parseOklch(styles.getPropertyValue(name).trim()))
 
   try {
     return {
-      thin: oklchToLinearSrgb(parseOklch(token('--fds-ink-subtle'))),
-      core: oklchToLinearSrgb(parseOklch(token('--fds-ink'))),
+      water: token('--fds-canvas'),
+      thin: token('--fds-ink-subtle'),
+      core: token('--fds-ink'),
     }
   } catch {
     /*

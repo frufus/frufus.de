@@ -60,8 +60,8 @@ context: |
   - Tailwind v4, CSS-first: no `tailwind.config.js`, no PostCSS pipeline
   - `@frufus/design-system` as a git dependency pinned to a commit — it is not
     published to a registry; see `docs/adr/0001-design-system-as-git-dependency.md`
-  - three.js for the fluid simulation, ported from the `ink` project
-    (`src/simulation/`, `src/postprocessing/`)
+  - WebGL 2, without a library, for the simulation of ink in water
+    (`src/simulation/`)
   - vue-i18n for the two languages
   - Vitest for units, Playwright for a thin end-to-end layer including axe
   - ESLint, Prettier, `vue-tsc`
@@ -85,9 +85,13 @@ context: |
     `tools/measure-reading-ground.mjs`, which measures how much ink the still
     ground may hold before unblended text misses its contrast floor; that
     ceiling, per appearance, is the only thing the term still refers to.
-  - **Drop** — one burst of ink: a dense head carrying momentum, then a thin
-    trailing thread. Sinking, mushrooming and curling emerge from the
+  - **Drop** — one body of ink, or two or three that fall together, heavier than
+    the water it lands in. Sinking, mushrooming and curling emerge from the
     simulation, not from the emitter.
+  - **Layer** — one of the nested surfaces a drop is made of. The flow stretches
+    them; what the eye sees as veils are layers seen at an angle.
+  - **Level** and **pace** — how fine the simulation is, and how much drawing it
+    is allowed. The first is chosen once, the second follows the load.
   - **Appearance** — light or dark. Set on the document, never handed to a
     component.
 

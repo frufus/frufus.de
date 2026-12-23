@@ -29,6 +29,45 @@ test.describe('with the simulation running', () => {
     expect(blend).toBe('difference')
   })
 
+  test('draws ink into the water, in the token colours', async ({ page }) => {
+    /* A software renderer needs its time for this. */
+    test.slow()
+    const problems: string[] = []
+    page.on('pageerror', (error) => problems.push(String(error)))
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(message.text())
+    })
+    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' })
+    await page.goto('/')
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+
+    /* Read inside a frame, right after the page has drawn it: the buffer is not
+       kept for later. */
+    const darkest = () =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            requestAnimationFrame(() => {
+              const canvas = document.querySelector('canvas')
+              const copy = document.createElement('canvas')
+              copy.width = 64
+              copy.height = 64
+              const context = copy.getContext('2d')
+              if (!canvas || !context) return resolve(255)
+              context.drawImage(canvas, 0, 0, 64, 64)
+              const { data } = context.getImageData(0, 0, 64, 64)
+              let least = 255
+              for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] === 255) least = Math.min(least, data[i])
+              }
+              resolve(least)
+            })
+          }),
+      )
+    await expect.poll(darkest, { timeout: 60_000 }).toBeLessThan(120)
+    expect(problems).toEqual([])
+  })
+
   test('shares one stacking context with the background', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')

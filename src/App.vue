@@ -16,9 +16,8 @@ import StillGround from '@/background/StillGround.vue'
 import { backgroundRunning } from '@/background/state'
 
 /*
- * Loaded separately, and after the page. three.js is by far the largest thing
- * here — larger than everything else together — and it is the one part a
- * visitor can do without. Splitting it means the name, the sentence and the
+ * Loaded separately, and after the page. It is the one part a visitor can do
+ * without. Splitting it means the name, the sentence and the
  * three links are on screen and usable while it is still arriving, and that a
  * visitor whose network drops it is left with a complete page rather than a
  * blank one. The still ground covers the gap in both cases.

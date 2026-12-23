@@ -1,54 +1,167 @@
 import { describe, expect, it } from 'vitest'
 
-import { chooseLevel, isOverBudget, LEVELS, stepDown } from '@/background/budget'
+import {
+  chooseLevel,
+  createGovernor,
+  effortOf,
+  expectedCost,
+  isOverBudget,
+  LEVELS,
+  PACES,
+  pictureSize,
+} from '@/background/budget'
 
-describe('chooseLevel', () => {
-  const phone = { width: 390, height: 844 }
-  const laptop = { width: 1280, height: 800 }
-  const desktop = { width: 2560, height: 1440 }
+const screen = { width: 1920, height: 1080, devicePixelRatio: 1 }
+const last = PACES.length - 1
 
-  it('gives a phone a coarser grid than a desktop', () => {
-    expect(chooseLevel(phone)).toBeLessThan(chooseLevel(desktop))
-  })
-
-  it('never returns a level that does not exist', () => {
-    for (const signals of [phone, laptop, desktop, { width: 1, height: 1 }]) {
-      const level = chooseLevel(signals)
-      expect(level).toBeGreaterThanOrEqual(0)
-      expect(level).toBeLessThan(LEVELS.length)
-    }
-  })
-
-  it('lets the capability hints pull down, never up', () => {
-    const plain = chooseLevel(desktop)
-
-    expect(chooseLevel({ ...desktop, deviceMemory: 2 })).toBeLessThan(plain)
-    expect(chooseLevel({ ...desktop, hardwareConcurrency: 2 })).toBeLessThan(plain)
-    expect(chooseLevel({ ...desktop, deviceMemory: 64, hardwareConcurrency: 64 })).toBe(plain)
-  })
-
-  it('treats an absent hint as no information rather than as strength', () => {
-    /* Most browsers do not report deviceMemory at all. Absence is the common
-       case, so it must not read the same as a powerful machine. */
-    expect(chooseLevel({ ...phone, deviceMemory: undefined })).toBe(chooseLevel(phone))
-  })
-
-  it('gets coarser, not finer, as levels go down', () => {
+describe('the levels', () => {
+  it('get finer, never coarser, as they go up', () => {
     for (let i = 1; i < LEVELS.length; i++) {
-      expect(LEVELS[i].simulation).toBeGreaterThan(LEVELS[i - 1].simulation)
-      expect(LEVELS[i].dye).toBeGreaterThan(LEVELS[i - 1].dye)
+      for (const key of ['flow', 'around', 'along', 'layers', 'specks'] as const) {
+        expect(LEVELS[i][key]).toBeGreaterThan(LEVELS[i - 1][key])
+      }
+      expect(LEVELS[i].pixelRatio).toBeGreaterThanOrEqual(LEVELS[i - 1].pixelRatio)
     }
+  })
+
+  it('cap the device pixel ratio', () => {
+    expect(pictureSize(0, 400, 800, 3)).toEqual([400, 800])
+    expect(pictureSize(4, 400, 800, 3)).toEqual([800, 1600])
+    expect(pictureSize(4, 400, 800, 1)).toEqual([400, 800])
   })
 })
 
-describe('stepDown', () => {
-  it('walks down one level at a time', () => {
-    expect(stepDown(3)).toBe(2)
-    expect(stepDown(1)).toBe(0)
+describe('chooseLevel', () => {
+  it('gives a fast device the finest level at the finest pace', () => {
+    expect(chooseLevel({ water: 0.1, ink: 0.1, ...screen })).toEqual({
+      level: 4,
+      pace: 0,
+    })
   })
 
-  it('reports that there is nothing coarser left', () => {
-    expect(stepDown(0)).toBeNull()
+  it('gives a slow device the coarsest one, at a modest pace', () => {
+    expect(chooseLevel({ water: 50, ink: 50, ...screen })).toEqual({ level: 0, pace: 4 })
+  })
+
+  it('never gets finer as the device gets slower', () => {
+    const levels = [0.1, 0.5, 1, 2, 4, 8, 16, 32].map(
+      (ms) => chooseLevel({ water: ms, ink: ms, ...screen }).level,
+    )
+    expect(levels).toEqual([...levels].sort((a, b) => b - a))
+    expect(new Set(levels).size).toBeGreaterThan(2)
+  })
+
+  it('starts a level that only just fits below the finest pace', () => {
+    const timing = { water: 0, ink: 1, ...screen }
+    const perMs = expectedCost(4, timing)
+    expect(chooseLevel({ ...timing, ink: 20 / perMs })).toEqual({ level: 4, pace: 2 })
+    expect(chooseLevel({ ...timing, ink: 10 / perMs })).toEqual({ level: 4, pace: 0 })
+  })
+})
+
+describe('effortOf', () => {
+  it('never asks for less than the stored layers', () => {
+    LEVELS.forEach((_, level) =>
+      PACES.forEach((_, pace) =>
+        expect(effortOf(level, pace).between).toBeGreaterThanOrEqual(1),
+      ),
+    )
+  })
+
+  it('takes layers away on the last rungs only', () => {
+    expect(effortOf(4, 6).between).toBe(LEVELS[4].between)
+    expect(effortOf(4, last).between).toBeLessThan(LEVELS[4].between)
+  })
+})
+
+describe('the governor', () => {
+  /** Feeds pictures that each took `ms`, for a number of seconds. */
+  function drive(governor: ReturnType<typeof createGovernor>) {
+    let now = 0
+    return (ms: number, seconds: number) => {
+      let verdict = 'go on'
+      for (const end = now + seconds; now < end;) {
+        now += ms / 1000
+        verdict = governor.observe(now, ms)
+        if (verdict === 'give up') break
+      }
+      return verdict
+    }
+  }
+
+  it('leaves the pace alone while the device keeps up', () => {
+    const governor = createGovernor({ level: 4, pace: 0 })
+    drive(governor)(16, 60)
+    expect(governor.pace).toBe(0)
+  })
+
+  it('ignores a single slow picture', () => {
+    const governor = createGovernor({ level: 4, pace: 0 })
+    const run = drive(governor)
+    run(16, 2)
+    run(400, 0.3)
+    run(16, 2)
+    expect(governor.pace).toBe(0)
+  })
+
+  it('steps down under sustained load and wins the pace back after a calm while', () => {
+    const governor = createGovernor({ level: 4, pace: 0 })
+    const run = drive(governor)
+    run(30, 2)
+    const under = governor.pace
+    expect(under).toBeGreaterThan(0)
+
+    run(16, 60)
+    expect(governor.pace).toBe(0)
+  })
+
+  it('never climbs above the pace it started at', () => {
+    const governor = createGovernor({ level: 3, pace: 2 })
+    drive(governor)(8, 60)
+    expect(governor.pace).toBe(2)
+  })
+
+  it('waits longer after a rung it could not hold', () => {
+    /* Fine at rung 1, too slow at rung 0: every climb fails. */
+    const governor = createGovernor({ level: 4, pace: 0 })
+    let now = 0
+    const climbs: number[] = []
+    let before = governor.pace
+    while (now < 200) {
+      const ms = governor.pace === 0 ? 30 : 16
+      now += ms / 1000
+      governor.observe(now, ms)
+      if (governor.pace < before) climbs.push(now)
+      before = governor.pace
+    }
+    const waits = climbs.slice(1).map((at, i) => at - climbs[i])
+    expect(waits.length).toBeGreaterThan(2)
+    for (let i = 1; i < waits.length; i++) expect(waits[i]).toBeGreaterThan(waits[i - 1])
+  })
+
+  it('asks for a coarser level off the last rung, and keeps asking until it is there', () => {
+    const governor = createGovernor({ level: 2, pace: 4 })
+    const run = drive(governor)
+    expect(run(200, 60)).toBe('coarser level')
+    expect(governor.level).toBe(2)
+    expect(run(16, 5)).toBe('coarser level')
+
+    governor.stepDown(65)
+    expect(governor.level).toBe(1)
+    expect(governor.pace).toBe(4)
+    expect(run(16, 1)).toBe('go on')
+  })
+
+  it('gives up on a slideshow at the coarsest level', () => {
+    const governor = createGovernor({ level: 0, pace: 4 })
+    expect(drive(governor)(200, 120)).toBe('give up')
+    expect(governor.pace).toBe(last)
+  })
+
+  it('leaves a merely-unsmooth background alone', () => {
+    /* 22 pictures a second at the last rung: not smooth, still doing its job. */
+    const governor = createGovernor({ level: 0, pace: last })
+    expect(drive(governor)(45, 120)).toBe('go on')
   })
 })
 
@@ -64,22 +177,10 @@ describe('isOverBudget', () => {
   })
 
   it('ignores a single slow frame among good ones', () => {
-    const samples = [...run(10, 89), 800]
-    expect(isOverBudget(samples)).toBe(false)
+    expect(isOverBudget([...run(10, 89), 800])).toBe(false)
   })
 
   it('ignores a slow run that has already recovered', () => {
-    const samples = [...run(500, 90), ...run(10, 90)]
-    expect(isOverBudget(samples)).toBe(false)
-  })
-
-  it('leaves a merely-unsmooth background alone', () => {
-    /* 40ms is 25 fps: not smooth, still doing its job. Degrading here would
-       punish devices that were fine. */
-    expect(isOverBudget(run(40, 120))).toBe(false)
-  })
-
-  it('acts on a slideshow', () => {
-    expect(isOverBudget(run(120, 120))).toBe(true)
+    expect(isOverBudget([...run(500, 90), ...run(10, 90)])).toBe(false)
   })
 })
