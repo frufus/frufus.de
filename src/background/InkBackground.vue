@@ -143,26 +143,17 @@ async function timeDevice(engine: Engine, ink: TankColours): Promise<Timing> {
   /* One picture per drop: the drawing is to be timed, not the memory. */
   const tank = await engine.create(width / height, { ...LEVELS[0], shares: 1 })
 
-  const time = async (times: number, work: () => void) => {
-    await engine.settle()
-    const from = performance.now()
-    for (let i = 0; i < times; i++) work()
-    tank.draw(8, 8, ink, effort)
-    await engine.settle()
-    return performance.now() - from
-  }
-  const best = async (times: number, work: () => void) =>
-    Math.min(await time(times, work), await time(times, work))
-  /*
-   * Milliseconds for one piece of work. WebGPU tells us late that it is done, and
-   * that wait is not the device's cost: it once put a fast desktop on the coarsest
-   * level. Doing the work four times and sixteen times and taking the difference
-   * leaves the wait out. Where the work takes long anyway, the wait hardly counts.
-   */
+  const time = (times: number, work: () => void) =>
+    engine.measure(() => {
+      for (let i = 0; i < times; i++) work()
+      tank.draw(8, 8, ink, effort)
+    })
   const cost = async (work: () => void) => {
-    const few = await best(4, work)
-    if (!engine.settlesLate || few > 100) return few / 4
-    return Math.max(0, (await best(16, work)) - few) / 12
+    const few = Math.min(await time(4, work), await time(4, work))
+    /* A graphics card that has just been idle runs slowly. WebGPU hands it the work
+       all at once, so a longer piece is what gets it up to speed. */
+    if (engine.name === 'webgl' || few > 40) return few / 4
+    return Math.min(await time(16, work), await time(16, work)) / 16
   }
   const flow = () => tank.step(0.011)
   const paint = () => tank.draw(w, h, ink, effort)
@@ -284,7 +275,7 @@ async function start() {
       return
     }
 
-    const verdict = governor.observe(clock, now - drawn)
+    const verdict = governor.observe(clock, Math.max(now - drawn, engine!.load()))
     drawn = now
     if (verdict === 'give up') return failed()
 
@@ -297,6 +288,7 @@ async function start() {
       refill().catch(failed)
       return
     }
+    engine!.begin()
     if (clock > nextDrop && !clearing) pour()
 
     tank.step(delta * SLOW)
