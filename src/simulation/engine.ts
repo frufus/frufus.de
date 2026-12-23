@@ -13,6 +13,8 @@ export interface Engine {
   create(aspect: number, detail: TankDetail): Promise<Tank>
   /** Resolves once the graphics card has done everything asked of it. */
   settle(): Promise<void>
+  /** Whether `settle` takes noticeable time of its own. */
+  readonly settlesLate: boolean
   /** Pictures go to the canvas from now on; until then nobody sees them. */
   show(): void
   /** To be called after a picture was drawn. */
@@ -91,6 +93,7 @@ async function openWebGPU(
     name: 'webgpu',
     create: (aspect, detail) => createTank(device, format, target, aspect, detail),
     settle: () => device.queue.onSubmittedWorkDone(),
+    settlesLate: true,
     show: () => {
       shown = true
     },
@@ -136,6 +139,7 @@ async function openWebGL(
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
       return Promise.resolve()
     },
+    settlesLate: false,
     show: () => {},
     sent: () => {},
     busy: () => false,
