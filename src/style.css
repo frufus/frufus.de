@@ -38,11 +38,18 @@
    *
    * These are sources for a blend, not colours anyone sees. The values a reader
    * actually meets are whatever the ink and the water make of them.
+   *
+   * The small chroma at the ramp's own hue is a counter-tint. A grey source
+   * inverts the water's blue into its complement, so on dark water the text
+   * came out warm — a brown fringe where a glyph met ink. The same tint pulls
+   * the light appearance a little away from cool, and both now land within
+   * 0.01 of neutral on water. One source serves both appearances by design, so
+   * neither can be tuned alone; measured in design.md of review-polish.
    */
-  --site-blend-name: oklch(1 0 214);
-  --site-blend-sentence: oklch(0.8 0 214);
-  --site-blend-label: oklch(0.66 0 214);
-  --site-blend-rule: oklch(0.28 0 214);
+  --site-blend-name: oklch(1 0.01 214);
+  --site-blend-sentence: oklch(0.8 0.006 214);
+  --site-blend-label: oklch(0.66 0.006 214);
+  --site-blend-rule: oklch(0.28 0.006 214);
 
   /*
    * The still ground's ink ceiling.
@@ -51,9 +58,25 @@
    * content does not blend, so ordinary contrast floors apply and the still
    * picture may only hold so much ink before unblended text stops clearing
    * them. Measured by tools/measure-reading-ground.mjs --still: 10.0% in the
-   * light appearance, 7.0% in the dark. The smaller governs both.
+   * light appearance, 7.0% in the dark. Each appearance is drawn to its own
+   * ceiling: the light one no longer waits for the dark. The dark one stays
+   * at its 7%, faint as it is — above it the sentence's grey falls below
+   * 4.5:1 on the ink, and the still state owes that floor.
    */
-  --site-still-ink-max: 0.07;
+  --site-still-ink-light: 0.1;
+  --site-still-ink-dark: 0.07;
+  --site-still-ink-max: var(--site-still-ink-light);
+}
+
+/* The same two selectors the design system's tokens switch on. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --site-still-ink-max: var(--site-still-ink-dark);
+  }
+}
+
+:root[data-theme='dark'] {
+  --site-still-ink-max: var(--site-still-ink-dark);
 }
 
 @media (min-width: 48rem) {
@@ -96,6 +119,47 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/*
+ * The still ground: the artboard's plume, held still, at the measured ceiling.
+ *
+ * On a phone it sits below the links, where the moving ink would end up after
+ * crossing the text; from 48rem it fills the free space beside the column. The
+ * picture's own stops peak below 1, so opacity is the whole ceiling.
+ */
+.site-still {
+  opacity: var(--site-still-ink-max);
+  pointer-events: none;
+}
+
+.site-still-plume {
+  position: absolute;
+  inset: 45% 0 0 0;
+  display: block;
+  width: 100%;
+  height: 55%;
+  /* The haze is displaced past the picture's own box; clipping it there would
+     draw a straight edge into the water. */
+  overflow: visible;
+}
+
+.site-still-core {
+  stop-color: var(--fds-ink);
+}
+
+.site-still-veil {
+  stop-color: var(--fds-ink-subtle);
+}
+
+@media (min-width: 48rem) {
+  /* An absolutely positioned SVG takes its width from its viewBox unless it is
+     given one, so the free space is stated rather than left to left/right. */
+  .site-still-plume {
+    inset: 0 auto 0 34rem;
+    width: calc(100% - 34rem);
+    height: 100%;
+  }
 }
 
 /*
@@ -224,7 +288,33 @@ body {
   text-decoration: none;
 }
 
+.site-link > svg {
+  flex: none;
+}
+
+/* Label and destination share a baseline, as in the Main artboard's hover row;
+   here the destination is always shown, because a phone has no hover. */
+.site-link-text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--fds-space-3);
+  min-width: 0;
+}
+
+.site-link-destination {
+  overflow: hidden;
+  font-family: var(--fds-font-mono);
+  font-size: var(--fds-text-code);
+  line-height: var(--fds-leading-code);
+  letter-spacing: var(--fds-tracking-code);
+  font-weight: var(--fds-weight-code);
+  color: var(--site-text-label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .site-link-label {
+  flex: none;
   font-size: var(--fds-text-base);
   line-height: var(--fds-leading-base);
   font-weight: var(--fds-weight-action);
@@ -270,6 +360,13 @@ body {
   padding-inline: var(--fds-space-2);
 }
 
+/* The language switch opens the row, and its padding would push its first
+   letter in from the column edge everything else stands on. Pulled back by the
+   same amount; the target itself keeps its full size. */
+.site-switches > .site-switch--wide:first-child {
+  margin-inline-start: calc(-1 * var(--fds-space-2));
+}
+
 .site-switch [data-active='true'] {
   color: var(--site-text-action);
 }
@@ -286,9 +383,34 @@ body {
   gap: var(--fds-space-2);
 }
 
+/* Two icon switches side by side already have 28px of air between their
+   glyphs from their own targets; the row's gap on top of that made the icons
+   sit further apart than the language switch sits from the first of them. The
+   targets touch instead of overlapping, and each keeps its full size. */
+.site-switch:not(.site-switch--wide) + .site-switch:not(.site-switch--wide) {
+  margin-inline-start: calc(-1 * var(--fds-space-2));
+}
+
 /* The design system's own focus ring, on this project's own controls. */
 .site-switch:focus-visible,
 .site-link:focus-visible {
+  outline: var(--fds-focus-width) solid var(--fds-focus);
+  outline-offset: var(--fds-focus-offset);
+}
+
+/*
+ * While the text blends, that outline would blend with it and come out coral on
+ * light water. FocusRing.vue draws the same ring outside the blended layer
+ * instead, and the control's own is put away for as long as that lasts.
+ */
+.site-content[data-blending='true'] .site-switch:focus-visible,
+.site-content[data-blending='true'] .site-link:focus-visible {
+  outline: none;
+}
+
+.site-focus-ring {
+  position: absolute;
+  pointer-events: none;
   outline: var(--fds-focus-width) solid var(--fds-focus);
   outline-offset: var(--fds-focus-offset);
 }

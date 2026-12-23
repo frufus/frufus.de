@@ -32,8 +32,10 @@ Moving to a newer commit is a deliberate act, not an install-time surprise.
 
 ## The background is not a decoration you can ignore
 
-The simulation is ported from the `ink` project and reads its colours from
-design tokens, so it repaints with the appearance like everything else. Two
+The simulation is a small tank of water in three dimensions, written for WebGL 2
+without a library. It reads its colours from design tokens, so it repaints with
+the appearance like everything else. Its look was approved on real devices: a
+change to `src/simulation/` that alters the picture needs a fresh look there. Two
 rules it must keep, and which the tests assert: the page is complete and
 legible without WebGL and under `prefers-reduced-motion`, and no text ever
 sits on a ground whose coverage has not been measured.
@@ -42,7 +44,7 @@ sits on a ground whose coverage has not been measured.
 
 ```
 src/               Application code
-src/simulation/    The fluid simulation and its shaders
+src/simulation/    The simulation of ink in water and its shaders
 openspec/          Binding specs and change proposals
 docs/adr/          Architecture decisions
 docs/design/       .dc.html artboards - the binding visual handoff

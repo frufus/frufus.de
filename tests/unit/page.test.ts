@@ -1,15 +1,25 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SitePage from '@/components/SitePage.vue'
 import de from '@/i18n/de'
 import en from '@/i18n/en'
 import { i18n, setLanguage } from '@/i18n'
-import { setBackgroundRunning } from '@/background/state'
+import { setBackgroundLost, setBackgroundRunning } from '@/background/state'
 
 function render() {
   return mount(SitePage, { global: { plugins: [i18n] } })
 }
+
+/* jsdom has no WebGL. Each test says which browser it is pretending to be. */
+function webgl(available: boolean) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    (available ? { getExtension: () => ({ loseContext: () => {} }) } : null) as unknown as RenderingContext,
+  )
+}
+
+beforeEach(() => webgl(false))
+afterEach(() => vi.restoreAllMocks())
 
 describe('the page', () => {
   beforeEach(() => {
@@ -40,6 +50,31 @@ describe('the page', () => {
     expect(hrefs[1].startsWith('mailto:')).toBe(true)
   })
 
+  it('prints each destination, so the mail address can be read and copied', () => {
+    const page = render()
+    const destinations = page.findAll('.site-link-destination').map((node) => node.text())
+    const mail = page.findAll('a.site-link')[1].attributes('href') ?? ''
+
+    expect(destinations).toHaveLength(3)
+    expect(destinations[1]).toBe(mail.slice('mailto:'.length))
+  })
+
+  it('opens the mail link in place and the others in a new tab', () => {
+    const targets = render()
+      .findAll('a.site-link')
+      .map((node) => node.attributes('target'))
+
+    expect(targets).toEqual(['_blank', undefined, '_blank'])
+  })
+
+  it('marks only the links that leave the site with an arrow', () => {
+    const arrows = render()
+      .findAll('a.site-link')
+      .map((node) => node.find('svg').exists())
+
+    expect(arrows).toEqual([true, false, true])
+  })
+
   it('rewrites every readable string when the language changes', async () => {
     const page = render()
     setLanguage('en')
@@ -56,6 +91,29 @@ describe('the page', () => {
 
     expect(names).toContain(de.appearance.toDark)
     expect(names).toContain(de.language.toEnglish)
+  })
+
+  it('offers the motion switch only where there is motion to switch', () => {
+    expect(render().findAll('button[aria-label]')).toHaveLength(2)
+
+    webgl(true)
+    const names = render()
+      .findAll('button[aria-label]')
+      .map((node) => node.attributes('aria-label'))
+
+    expect(names).toHaveLength(3)
+    expect(names).toContain(de.motion.pause)
+  })
+
+  it('withdraws the motion switch once the background has given up', async () => {
+    webgl(true)
+    const page = render()
+    expect(page.findAll('button[aria-label]')).toHaveLength(3)
+
+    setBackgroundLost(true)
+    await page.vm.$nextTick()
+    expect(page.findAll('button[aria-label]')).toHaveLength(2)
+    setBackgroundLost(false)
   })
 })
 

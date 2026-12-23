@@ -3,303 +3,289 @@
 </template>
 
 <script setup lang="ts">
-import * as THREE from 'three'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { appearance } from '@/appearance/useAppearance'
-import { setBackgroundRunning } from '@/background/state'
-import { chooseLevel, isOverBudget, LEVELS, stepDown } from '@/background/budget'
+import {
+  chooseLevel,
+  createGovernor,
+  effortOf,
+  LEVELS,
+  PACES,
+  pictureSize,
+  type Timing,
+} from '@/background/budget'
+import { webglAvailable } from '@/background/capability'
 import { readInkColours } from '@/background/inkColours'
-import { FluidSimulation } from '@/simulation/FluidSimulation'
+import {
+  backgroundLost,
+  setBackgroundLost,
+  setBackgroundRunning,
+} from '@/background/state'
+import { motion } from '@/motion/useMotion'
+import { createTank, type Tank, type TankColours } from '@/simulation/tank'
 
 /*
- * Ink dropped into water, ported from the `ink` project. Two things are
- * different here, and both are the point:
+ * Ink dropped into water. The tank (src/simulation/tank.ts) is a simulation of
+ * the real thing; this file pours a drop every nine to sixteen seconds, keeps
+ * the pace the device can hold, and knows when to stop. Two things matter here:
  *
- *   - Its colours come from design tokens, so it repaints with the appearance
- *     like every other surface.
+ *   - The colours come from design tokens, so the ink repaints with the
+ *     appearance like every other surface.
  *   - It is a capability that may be absent. Nothing below assumes it will run;
  *     every path that cannot run ends with the still ground on screen and a
  *     complete page, never a blank one.
  */
 
+/* The water in slow motion, like macro footage of the real thing. */
+const SLOW = 0.32
+/* The longest step the ink takes at once, in seconds. */
+const LONGEST_STEP = 0.04
+
 const canvas = ref<HTMLCanvasElement | null>(null)
 const mounted = ref(false)
 
-let renderer: THREE.WebGLRenderer | null = null
-let simulation: FluidSimulation | null = null
-let frame = 0
+let colours: TankColours | null = null
 let stop: (() => void) | null = null
 
-const reducedMotion =
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)')
-    : null
-
 function teardown() {
-  cancelAnimationFrame(frame)
   stop?.()
   stop = null
-  renderer?.dispose()
-  renderer = null
-  simulation = null
   mounted.value = false
   setBackgroundRunning(false)
 }
 
-onMounted(() => {
-  /* Reduced motion is not "slower". It is no frames at all. */
-  if (reducedMotion?.matches) return
+/*
+ * The same, when the background could not go on rather than was asked to stop:
+ * no context, a lost one, or a device that ran out of budget. That is final for
+ * the visit — the switch disappears with it (MotionSwitch.vue) rather than
+ * offering a start that would fail or stutter the same way again.
+ */
+function giveUp() {
+  teardown()
+  setBackgroundLost(true)
+}
 
+/*
+ * Motion off — by the system's reduced-motion setting or by the switch — is not
+ * "slower". It is no frames at all: the loop is cancelled, the context released
+ * and the still ground is what remains. Turning it on starts from empty water,
+ * exactly like a first visit.
+ */
+let alive = false
+
+function begin() {
+  if (motion.value !== 'on' || mounted.value || backgroundLost.value) return
   mounted.value = true
-  /* The canvas is created by the render above; wait for it to exist. */
-  requestAnimationFrame(() => start())
+  /* The canvas is created by the render above; wait for it to exist. A page in
+     a hidden tab gets no frame, so nothing is timed before anyone looks. */
+  requestAnimationFrame(() => {
+    if (alive && motion.value === 'on' && !stop) start()
+  })
+}
+
+onMounted(() => {
+  alive = true
+  begin()
 })
 
-onBeforeUnmount(teardown)
-
-reducedMotion?.addEventListener('change', (event) => {
-  if (event.matches) teardown()
+onBeforeUnmount(() => {
+  alive = false
+  teardown()
 })
 
+watch(
+  motion,
+  (value) => {
+    if (!alive) return
+    if (value === 'off') teardown()
+    else begin()
+  },
+  { flush: 'sync' },
+)
+
+/* The next picture is drawn in the new colours, ink already in the water too. */
 watch(appearance, () => {
-  const colours = simulation && canvas.value ? readInkColours(document.documentElement) : null
-  if (colours && simulation) simulation.setInkColours(colours.thin, colours.core)
+  if (stop) colours = readInkColours(document.documentElement) ?? colours
 })
 
-function webglAvailable(): boolean {
+/**
+ * Times water and ink on the smallest tank. readPixels is what makes the
+ * browser wait for the graphics card; without it only the asking is timed.
+ */
+function timeDevice(gl: WebGL2RenderingContext, ink: TankColours): Timing {
+  const width = window.innerWidth
+  const height = window.innerHeight
+  const devicePixelRatio = window.devicePixelRatio
+  const [w, h] = pictureSize(0, width, height, devicePixelRatio)
+  const effort = { turns: 4, between: LEVELS[0].between, rich: 1 }
+  /* One picture per drop: the drawing is to be timed, not the memory. */
+  const tank = createTank(gl, width / height, { ...LEVELS[0], shares: 1 })
+
+  const pixel = new Uint8Array(4)
+  const settle = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+  }
+  const time = (times: number, work: () => void) => {
+    settle()
+    const from = performance.now()
+    for (let i = 0; i < times; i++) work()
+    tank.draw(8, 8, ink, effort)
+    settle()
+    return (performance.now() - from) / times
+  }
+  const flow = () => tank.step(0.011)
+  const paint = () => tank.draw(w, h, ink, effort)
+
   try {
-    const probe = document.createElement('canvas')
-    const gl = probe.getContext('webgl2') ?? probe.getContext('webgl')
-    if (!gl) return false
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
-  } catch {
-    return false
+    tank.drop({ x: 0, radius: 0.07, speed: 0.8, seed: 1 })
+    time(3, () => {
+      flow()
+      paint()
+    })
+    return {
+      water: Math.min(time(4, flow), time(4, flow)),
+      ink: Math.min(time(4, paint), time(4, paint)),
+      width,
+      height,
+      devicePixelRatio,
+    }
+  } finally {
+    tank.free()
   }
 }
 
 function start() {
   const element = canvas.value
-  if (!element) return teardown()
+  if (!element || !window.innerWidth || !window.innerHeight) return giveUp()
 
   /* Colours before context: a background whose ink we cannot name is one we
      should not draw, and the still ground is already correct. */
-  const colours = readInkColours(document.documentElement)
-  if (!colours) return teardown()
+  colours = readInkColours(document.documentElement)
+  if (!colours) return giveUp()
 
-  let level = chooseLevel({
-    width: window.innerWidth,
-    height: window.innerHeight,
-    devicePixelRatio: window.devicePixelRatio,
-    deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
-    hardwareConcurrency: navigator.hardwareConcurrency,
+  /* Ask on a throwaway canvas first; capability.ts says why. */
+  if (!webglAvailable()) return giveUp()
+  const gl = element.getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    powerPreference: 'high-performance',
   })
+  if (!gl) return giveUp()
 
-  /*
-   * Ask on a throwaway canvas first.
-   *
-   * three.js logs an error of its own before throwing when a context cannot be
-   * created, so letting it find out leaves a red line in the console of every
-   * visitor without WebGL — for a case the page handles perfectly. The probe
-   * gets its own canvas because an element can only ever hold one context, and
-   * releases it rather than holding one of the browser's few slots.
-   */
-  if (!webglAvailable()) return teardown()
-
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas: element, alpha: true, antialias: false })
-  } catch {
-    return teardown()
-  }
-  if (!renderer) return teardown()
-
-  const onContextLost = (event: Event) => {
-    event.preventDefault()
-    teardown()
-  }
-  element.addEventListener('webglcontextlost', onContextLost)
-
-  const build = () => {
-    const { simulation: sim, dye, pixelRatio } = LEVELS[level]
-    renderer!.setSize(window.innerWidth, window.innerHeight)
-    renderer!.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatio))
-    simulation = new FluidSimulation(renderer!, window.innerWidth, window.innerHeight, sim, dye)
-    simulation.setInkColours(colours.thin, colours.core)
-  }
-
-  build()
-
-  const scene = new THREE.Scene()
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), simulation!.displayMat)
-  scene.add(quad)
-
-  const onResize = () => {
-    if (!renderer || !simulation) return
-    renderer.setSize(window.innerWidth, window.innerHeight)
-    simulation.splatMat.uniforms.u_aspectRatio.value = window.innerWidth / window.innerHeight
-  }
-  window.addEventListener('resize', onResize)
+  const events = new AbortController()
+  let frame = 0
+  let tank: Tank | null = null
 
   stop = () => {
-    element.removeEventListener('webglcontextlost', onContextLost)
-    window.removeEventListener('resize', onResize)
+    events.abort()
+    cancelAnimationFrame(frame)
+    tank?.free()
+    tank = null
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
 
-  /* --- drops ----------------------------------------------------------- */
+  element.addEventListener('webglcontextlost', giveUp, { signal: events.signal })
 
-  interface Drop {
-    x: number
-    timer: number
-    duration: number
-    headDuration: number
-    strength: number
-    size: number
-    drift: number
+  let aspect = window.innerWidth / window.innerHeight
+  let governor: ReturnType<typeof createGovernor>
+  try {
+    governor = createGovernor(chooseLevel(timeDevice(gl, colours)))
+    tank = createTank(gl, aspect, LEVELS[governor.level])
+  } catch {
+    return giveUp()
   }
 
-  /*
-   * The Vector3 handed to splat() below is dye DENSITY, not colour: the
-   * simulation carries a scalar amount of ink and the display shader decides
-   * what that amount looks like, from the tokens. Three equal components are
-   * how the sketch expressed one number; they are not a grey.
-   */
-  const drops: Drop[] = []
   let clock = 0
-  let nextDrop = 0.4
+  let nextDrop = 0.2
+  let last = performance.now()
+  let drawn = last
+  let pending = 0
 
-  const spawn = () => {
-    const direction = Math.random() < 0.5 ? -1 : 1
-    const drift = direction * (0.2 + Math.random() * 0.35)
-    drops.push({
-      x: 0.12 + Math.random() * 0.6 - direction * 0.08,
-      timer: 0,
-      duration: 0.45 + Math.random() * 0.3,
-      headDuration: 0.09 + Math.random() * 0.05,
-      strength: 6 + Math.random() * 2.5,
-      size: 0.0006 + Math.random() * 0.0005,
-      drift,
-    })
+  function refill() {
+    tank?.free()
+    tank = createTank(gl!, aspect, LEVELS[governor.level])
   }
 
-  /* --- the loop -------------------------------------------------------- */
+  function pour() {
+    const side = Math.random() < 0.5 ? -1 : 1
+    const x = 0.12 + Math.random() * 0.6 - side * 0.08
+    tank!.drop({
+      x: (x - 0.5) * aspect,
+      radius: (aspect < 0.8 ? 0.054 : 0.066) + Math.random() * 0.01,
+      speed: 0.85,
+      seed: Math.floor(Math.random() * 1e6),
+    })
+    nextDrop = clock + 9 + Math.random() * 7
+  }
 
-  const frames: number[] = []
-  let last = performance.now()
-  let running = false
-
-  /*
-   * Degrading in two stages, cheapest first.
-   *
-   * Dropping the pixel ratio costs nothing visually here — the ink has no edges
-   * to soften — and, crucially, keeps the simulation alive. Rebuilding the grids
-   * is the second resort precisely because it starts the water empty: every
-   * plume in it is lost, which a visitor reads as the effect breaking rather
-   * than as the machine coping.
-   *
-   * The cooldown covers the frames right after a start or a rebuild, which are
-   * slow for reasons that have nothing to do with the steady state.
-   */
-  const COOLDOWN_FRAMES = 90
-  let cooldown = COOLDOWN_FRAMES
-  let loweredPixelRatio = false
-
-  const animate = () => {
-    if (!renderer || !simulation) return
-
-    const now = performance.now()
-    const delta = Math.min((now - last) / 1000, 0.033)
-    frames.push(now - last)
-    if (frames.length > 180) frames.shift()
+  function render(now: number) {
+    const passed = now - last
     last = now
-
-    if (cooldown > 0) {
-      cooldown -= 1
-      frames.length = 0
-    } else if (isOverBudget(frames)) {
-      frames.length = 0
-      cooldown = COOLDOWN_FRAMES
-
-      if (!loweredPixelRatio) {
-        loweredPixelRatio = true
-        renderer.setPixelRatio(1)
-      } else {
-        const next = stepDown(level)
-        if (next === null) return teardown()
-        level = next
-        build()
-        quad.material = simulation.displayMat
-      }
-
-      return void (frame = requestAnimationFrame(animate))
+    const width = window.innerWidth
+    const height = window.innerHeight
+    if (!width || !height) {
+      drawn = now
+      return
     }
 
+    pending += Math.min(passed / 1000, 0.05)
+    if (pending < PACES[governor.pace].gap) return
+    const delta = Math.min(pending, LONGEST_STEP)
+    pending = 0
     clock += delta
 
-    if (clock > nextDrop) {
-      spawn()
-      nextDrop = clock + 9 + Math.random() * 7
+    /* The tank is as wide as the screen. A turned phone gets a new one. */
+    if (Math.abs(width / height - aspect) > 0.15) {
+      aspect = width / height
+      refill()
     }
 
-    const entry = 1.02
-    for (let i = drops.length - 1; i >= 0; i--) {
-      const drop = drops[i]
-      drop.timer += delta
-      if (drop.timer > drop.duration) {
-        drops.splice(i, 1)
-        continue
-      }
+    const verdict = governor.observe(clock, now - drawn)
+    drawn = now
+    if (verdict === 'give up') return giveUp()
 
-      const x = drop.x + drop.drift * drop.timer
-      const lateral = drop.drift * drop.strength * 3
-
-      if (drop.timer < drop.headDuration) {
-        for (let k = 0; k < 2; k++) {
-          simulation.splat(
-            x + (Math.random() - 0.5) * 0.012,
-            entry + (Math.random() - 0.5) * 0.006,
-            (lateral + (Math.random() - 0.5) * 1.6) * delta,
-            -drop.strength * (0.8 + Math.random() * 0.4) * delta,
-            new THREE.Vector3(0.35, 0.35, 0.35),
-            drop.size * (0.6 + Math.random() * 0.8),
-          )
-        }
-      } else {
-        const fade = 1 - (drop.timer - drop.headDuration) / (drop.duration - drop.headDuration)
-        simulation.splat(
-          x + (Math.random() - 0.5) * 0.002,
-          entry,
-          (lateral * 0.3 + (Math.random() - 0.5) * 0.2) * delta,
-          -drop.strength * 0.08 * delta,
-          new THREE.Vector3(0.22 * fade, 0.22 * fade, 0.22 * fade),
-          drop.size * 0.1,
-        )
-      }
+    /* A finer or coarser tank starts empty. Swapping it with ink inside would be
+       a restart in plain sight, so no drop falls until the water is clear. */
+    const clearing = verdict === 'coarser level'
+    if (clearing && tank!.empty()) {
+      governor.stepDown(clock)
+      refill()
+      nextDrop = clock + 0.3
     }
+    if (clock > nextDrop && !clearing) pour()
 
-    /* A light drift, wandering slowly, so plumes lean differently
-       depending on when they land. */
-    simulation.wind = 0.07 + 0.08 * Math.sin(clock * 0.31) + 0.05 * Math.sin(clock * 0.83 + 1.7)
+    tank!.step(delta * SLOW)
 
-    /* Slight slow motion: the sketch's macro-footage feel. */
-    simulation.step(delta * 0.55)
-    simulation.displayMat.uniforms.u_texture.value = simulation.density.read.texture
-
-    renderer.setRenderTarget(null)
-    renderer.clear()
-    renderer.render(scene, camera)
+    const [w, h] = pictureSize(governor.level, width, height, window.devicePixelRatio)
+    if (element!.width !== w) element!.width = w
+    if (element!.height !== h) element!.height = h
+    if (gl!.drawingBufferWidth !== w || gl!.drawingBufferHeight !== h) return giveUp()
+    tank!.draw(w, h, colours!, effortOf(governor.level, governor.pace))
 
     /* Announced only once the first frame is actually on screen. Until then the
        page is in its still state, which is a correct page. */
-    if (!running) {
-      running = true
-      setBackgroundRunning(true)
-    }
-
-    frame = requestAnimationFrame(animate)
+    setBackgroundRunning(true)
   }
 
-  frame = requestAnimationFrame(animate)
+  function loop(now: number) {
+    try {
+      render(now)
+    } catch {
+      return giveUp()
+    }
+    if (!events.signal.aborted) frame = requestAnimationFrame(loop)
+  }
+
+  /* Time in a hidden tab counts neither for the drops nor for the budget. */
+  function onVisibility() {
+    cancelAnimationFrame(frame)
+    if (document.hidden) return
+    last = drawn = performance.now()
+    frame = requestAnimationFrame(loop)
+  }
+  document.addEventListener('visibilitychange', onVisibility, { signal: events.signal })
+  onVisibility()
 }
 </script>

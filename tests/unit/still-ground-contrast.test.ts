@@ -35,15 +35,21 @@ describe('the still ground carries a measured ink ceiling', () => {
     }
   })
 
-  it('the committed token is at or below the measured ceiling', () => {
-    const css = readFileSync('src/style.css', 'utf8')
-    const declared = /--site-still-ink-max:\s*([\d.]+)\s*;/.exec(css)
+  for (const appearance of ['light', 'dark'] as const) {
+    it(`the committed ${appearance} token is at or below that appearance's ceiling`, () => {
+      const css = readFileSync('src/style.css', 'utf8')
+      const declared = new RegExp(`--site-still-ink-${appearance}:\\s*([\\d.]+)\\s*;`).exec(css)
 
-    expect(declared, '--site-still-ink-max is not declared in src/style.css').not.toBeNull()
+      expect(declared, `--site-still-ink-${appearance} is not declared in src/style.css`).not.toBeNull()
 
-    const ceiling = maximumInkEverywhere(still)
-    expect(ceiling).not.toBeNull()
-    expect(Number(declared![1])).toBeLessThanOrEqual(ceiling!)
+      const ceiling = still[appearance].maximumInk
+      expect(ceiling).not.toBeNull()
+      expect(Number(declared![1])).toBeLessThanOrEqual(ceiling!)
+    })
+  }
+
+  it('the lower of the two is still a ceiling for both', () => {
+    expect(maximumInkEverywhere(still)).toBe(Math.min(still.light.maximumInk!, still.dark.maximumInk!))
   })
 })
 

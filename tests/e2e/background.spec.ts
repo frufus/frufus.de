@@ -29,6 +29,45 @@ test.describe('with the simulation running', () => {
     expect(blend).toBe('difference')
   })
 
+  test('draws ink into the water, in the token colours', async ({ page }) => {
+    /* A software renderer needs its time for this. */
+    test.slow()
+    const problems: string[] = []
+    page.on('pageerror', (error) => problems.push(String(error)))
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(message.text())
+    })
+    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' })
+    await page.goto('/')
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+
+    /* Read inside a frame, right after the page has drawn it: the buffer is not
+       kept for later. */
+    const darkest = () =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            requestAnimationFrame(() => {
+              const canvas = document.querySelector('canvas')
+              const copy = document.createElement('canvas')
+              copy.width = 64
+              copy.height = 64
+              const context = copy.getContext('2d')
+              if (!canvas || !context) return resolve(255)
+              context.drawImage(canvas, 0, 0, 64, 64)
+              const { data } = context.getImageData(0, 0, 64, 64)
+              let least = 255
+              for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] === 255) least = Math.min(least, data[i])
+              }
+              resolve(least)
+            })
+          }),
+      )
+    await expect.poll(darkest, { timeout: 60_000 }).toBeLessThan(120)
+    expect(problems).toEqual([])
+  })
+
   test('shares one stacking context with the background', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
@@ -126,6 +165,208 @@ test.describe('without WebGL', () => {
     await expect(page.locator('.site-link')).toHaveCount(3)
     await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
     expect(problems).toEqual([])
+  })
+
+  test('offers no motion switch, because there is nothing to switch', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.addInitScript(() => {
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- reapplied with Reflect below
+      const original = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: never[]) {
+        const type: unknown = args[0]
+        if (typeof type === 'string' && type.includes('webgl')) return null
+        return Reflect.apply(original, this, args)
+      } as typeof HTMLCanvasElement.prototype.getContext
+    })
+
+    await page.goto('/')
+    await expect(page.locator('h1')).toBeVisible()
+
+    await expect(page.locator('.site-switch')).toHaveCount(2)
+    await expect(page.getByRole('button', { name: motionName })).toHaveCount(0)
+  })
+})
+
+/* Either state's name, in either language. */
+const motionName = /bewegung|motion/i
+
+test.describe('the motion switch', () => {
+  test('pausing stops the frames and leaves the still ground', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
+      timeout: 15_000,
+    })
+
+    await page.getByRole('button', { name: motionName }).click()
+
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
+    await expect(page.locator('.site-still')).toBeVisible()
+    await expect(page.getByRole('button', { name: /bewegung starten|play motion/i })).toBeVisible()
+  })
+
+  test('starting again restarts the simulation', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    const button = page.getByRole('button', { name: motionName })
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
+      timeout: 15_000,
+    })
+
+    await button.click()
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await button.click()
+
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
+      timeout: 15_000,
+    })
+  })
+
+  test('a pause survives a reload on a system that allows motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await page.getByRole('button', { name: motionName }).click()
+
+    await page.reload()
+    await page.waitForTimeout(2000)
+
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
+  })
+
+  test('starting it wins over reduced motion for this visit only', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await expect(page.locator('canvas')).toHaveCount(0)
+
+    await page.getByRole('button', { name: /bewegung starten|play motion/i }).click()
+
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+    expect(await page.evaluate(() => localStorage.getItem('frufus.motion'))).toBeNull()
+
+    await page.reload()
+    await page.waitForTimeout(2000)
+    await expect(page.locator('canvas')).toHaveCount(0)
+  })
+
+  test('keeps a choice made with the switch when the system setting changes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.getByRole('button', { name: /bewegung starten|play motion/i }).click()
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForTimeout(500)
+
+    await expect(page.locator('canvas')).toBeAttached()
+  })
+
+  test('treats a stored value it did not write as nothing stored', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('frufus.motion', 'paused'))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('canvas')).toHaveCount(0)
+  })
+
+  test('withdraws the switch when the context is lost', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
+      timeout: 15_000,
+    })
+
+    await page.evaluate(() => {
+      const gl = document.querySelector('canvas')?.getContext('webgl2')
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    })
+
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: motionName })).toHaveCount(0)
+    await expect(page.locator('.site-still')).toBeVisible()
+  })
+
+  test('still pauses when storage is unavailable', async ({ page }) => {
+    const problems: string[] = []
+    page.on('pageerror', (error) => problems.push(String(error)))
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new Error('storage is disabled')
+        },
+      })
+    })
+    await page.goto('/')
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
+      timeout: 15_000,
+    })
+
+    await page.getByRole('button', { name: motionName }).click()
+
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
+
+    /* Nothing could be stored, and the system now asks for motion again: the
+       pause pressed on this visit still holds. */
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForTimeout(500)
+    await expect(page.locator('canvas')).toHaveCount(0)
+    expect(problems).toEqual([])
+  })
+})
+
+test.describe('the still ground', () => {
+  test('is a picture, not blank water', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await expect(page.locator('.site-still')).toBeVisible()
+
+    const withInk = await page.screenshot()
+    await page.locator('.site-still').evaluate((element) => {
+      ;(element as HTMLElement).style.visibility = 'hidden'
+    })
+    const withoutInk = await page.screenshot()
+
+    expect(withInk.equals(withoutInk)).toBe(false)
+  })
+})
+
+test.describe('the focus ring while the text blends', () => {
+  test('keeps the design system colour', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
+      timeout: 15_000,
+    })
+
+    const link = page.locator('.site-link').first()
+    await page.keyboard.press('Tab')
+    await expect(link).toBeFocused()
+
+    const ring = page.locator('.site-focus-ring')
+    await expect(ring).toBeVisible()
+
+    const [ringColour, focusColour, ownOutline] = await page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.color = 'var(--fds-focus)'
+      document.body.append(probe)
+      const expected = getComputedStyle(probe).color
+      probe.remove()
+      const drawn = getComputedStyle(document.querySelector('.site-focus-ring')!).outlineColor
+      const own = getComputedStyle(document.querySelector('.site-link')!).outlineStyle
+      return [drawn, expected, own]
+    })
+
+    expect(ringColour).toBe(focusColour)
+    expect(ownOutline).toBe('none')
   })
 })
 
