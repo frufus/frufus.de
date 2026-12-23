@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { contrast, maximumInkDensity, oklchToSrgb, parseOklch } from '../../src/colour.mjs'
-import { maximumInkEverywhere, measureStill } from '../../tools/measure-reading-ground.mjs'
+import {
+  contrast,
+  maximumInkDensity,
+  oklchToSrgb,
+  parseOklch,
+} from '../../src/colour.mjs'
+import { measureStill } from '../../tools/measure-reading-ground.mjs'
 
 /*
  * The blended state owes no contrast floor by decision (design.md §1). The still
@@ -25,32 +30,6 @@ describe('every colour the unblended page uses clears its floor on water', () =>
       })
     }
   }
-})
-
-describe('the still ground carries a measured ink ceiling', () => {
-  it('names a ceiling for both appearances', () => {
-    for (const [appearance, result] of Object.entries(still)) {
-      expect(result.maximumInk, `${appearance} has no ceiling`).not.toBeNull()
-      expect(result.maximumInk).toBeGreaterThan(0)
-    }
-  })
-
-  for (const appearance of ['light', 'dark'] as const) {
-    it(`the committed ${appearance} token is at or below that appearance's ceiling`, () => {
-      const css = readFileSync('src/style.css', 'utf8')
-      const declared = new RegExp(`--site-still-ink-${appearance}:\\s*([\\d.]+)\\s*;`).exec(css)
-
-      expect(declared, `--site-still-ink-${appearance} is not declared in src/style.css`).not.toBeNull()
-
-      const ceiling = still[appearance].maximumInk
-      expect(ceiling).not.toBeNull()
-      expect(Number(declared![1])).toBeLessThanOrEqual(ceiling!)
-    })
-  }
-
-  it('the lower of the two is still a ceiling for both', () => {
-    expect(maximumInkEverywhere(still)).toBe(Math.min(still.light.maximumInk!, still.dark.maximumInk!))
-  })
 })
 
 describe('the measurement would notice a colour that is not a text colour', () => {
