@@ -1,6 +1,9 @@
 /*
  * A tank of water in three dimensions, and ink in it.
  *
+ * This is the WebGL 2 version, for browsers without WebGPU. It is finished: it gets
+ * fixes, no new features. Those go into webgpu/tank.ts.
+ *
  * The water is an incompressible flow on a grid: advection, viscosity, pressure.
  * Ink is a body of heavier liquid, followed as many nested layers of equal
  * volume. The flow carries and stretches them; every piece of a layer keeps its

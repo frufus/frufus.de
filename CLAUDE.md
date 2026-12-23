@@ -36,14 +36,14 @@ Moving to a newer commit is a deliberate act, not an install-time surprise.
 
 ## The background is not a decoration you can ignore
 
-The simulation is a small tank of water in three dimensions, written for WebGL 2
-without a library. It reads its colours from design tokens, so it repaints with
+The simulation is a small tank of water in three dimensions, without a library:
+`webgpu/` is the version to develop, `tank.ts` the frozen WebGL 2 one for browsers
+without WebGPU (fixes only). It reads its colours from design tokens, so it repaints with
 the appearance like everything else. Its look was approved on real devices: a
 change to `src/simulation/` that alters the picture needs a fresh look there. Two
 rules it must keep, and which the tests assert: the page is complete and
 legible without WebGL and under `prefers-reduced-motion`, and wherever the ground
-stands still, its ink stays below the measured ceiling, so the text meets its
-contrast floor. While the ground moves, the text blends with it by difference and
+stands still, its ink stays clear of the text, so the text keeps its contrast. While the ground moves, the text blends with it by difference and
 may briefly lose contrast; that is accepted, not a defect to fix.
 
 ## Directories
