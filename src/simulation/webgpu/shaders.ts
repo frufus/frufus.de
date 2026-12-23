@@ -62,7 +62,7 @@ export interface Source {
  * come from it. Every entry is a number of vec4s.
  */
 export const PARAMS = {
-  /** dt, seed, mass or optical depth of a layer, edge softness */
+  /** dt, seed, mass or optical depth of a layer, edge softness or number of steps */
   step: 1,
   /** first layer, layers between, skip, phase */
   batch: 1,
@@ -214,8 +214,11 @@ const carried = (length: string, stays: string) =>
     `let k = p.which.x * ${length} + i;
   let q = points[k];
   ${stays}
-  let middle = q.xyz + 0.5 * p.step.x * sample_at(flow, q.xyz);
-  points[k] = vec4f(q.xyz + p.step.x * sample_at(flow, middle), q.w);`,
+  var x = q.xyz;
+  for (var n = 0; n < i32(p.step.w); n++) {
+    x += p.step.x * sample_at(flow, x + 0.5 * p.step.x * sample_at(flow, x));
+  }
+  points[k] = vec4f(x, q.w);`,
   )
 
 export function tankShaders(layout: Layout) {
@@ -426,7 +429,7 @@ fn row(j: f32) -> f32 {
   let w = vec4f(f * (-0.5 + f * (1.0 - 0.5 * f)), 1.0 + f * f * (-2.5 + 1.5 * f),
     f * (0.5 + f * (2.0 - 1.5 * f)), f * f * (-0.5 + 0.5 * f));
   let k = p.which.x * LAYERS * LAYER_POINTS + i % LAYER_POINTS;
-  out[i] = w.x * points[k + n.x * LAYER_POINTS] + w.y * points[k + n.y * LAYER_POINTS]
+  out[p.which.y + i] = w.x * points[k + n.x * LAYER_POINTS] + w.y * points[k + n.y * LAYER_POINTS]
     + w.z * points[k + n.z * LAYER_POINTS] + w.w * points[k + n.w * LAYER_POINTS];`,
           BOUNDS,
         ),
@@ -434,32 +437,39 @@ fn row(j: f32) -> f32 {
 
       /* Ink per area as seen from the front: the ink of a piece over the area it
          covers. A layer seen edge-on covers little and is dark, but never thinner
-         than the layer itself. One value per triangle, from its own three
-         corners, so ink is neither lost nor invented. */
+         than the layer itself. One value for the two triangles between four points:
+         the ink of both over the area of both, so none is lost or invented. */
       layer: {
         uses: { points: 'points' },
         vertex: `
 ${BOUNDS}
 struct Corner { @builtin(position) position: vec4f, @location(0) @interpolate(flat, first) ink: f32 }
-fn corner(base: i32, v: i32) -> vec4f { return points[base + (v & 1) * AROUND + (v >> 1) % AROUND]; }
+fn seen_area(a: vec3f, b: vec3f, c: vec3f) -> f32 {
+  let n = 0.5 * cross(b - a, c - a);
+  return sqrt(n.z * n.z + 0.03 * dot(n, n) + 1e-26);
+}
 @vertex fn draw(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> Corner {
   let v = i32(vertex);
-  let row = i32(instance) % (ALONG - 1);
-  let g = (p.batch.x + i32(instance) / (ALONG - 1)) * p.batch.z + p.batch.w;
-  var l = i32(instance) / (ALONG - 1);
+  var l = i32(instance);
+  let g = (p.batch.x + l) * p.batch.z + p.batch.w;
   if (p.which.z == 1) {
     /* a drawn layer that is a stored one: read it where it lies */
     let limits = bounds(g / p.batch.y);
     l = clamp(g / p.batch.y, limits.x, limits.y);
   }
-  let base = p.which.y + l * LAYER_POINTS + row * AROUND;
-  let a = corner(base, v);
-  let b = corner(base, v + 1);
-  let c = corner(base, v + 2);
-  let n = 0.5 * cross(b.xyz - a.xyz, c.xyz - a.xyz);
-  let area = length(n) + 1e-13;
+  let base = p.which.y + l * LAYER_POINTS;
+  let a = points[base + v];
   var o: Corner;
-  o.ink = min(p.step.z * (a.w + b.w + c.w) / 6.0 / sqrt(n.z * n.z + 0.03 * area * area), 1.0 / f32(p.batch.y));
+  o.ink = 0.0;
+  if (v < LAYER_POINTS - AROUND) {
+    let beside = select(v + 1, v + 1 - AROUND, v % AROUND == AROUND - 1);
+    let b = points[base + v + AROUND];
+    let c = points[base + beside];
+    let d = points[base + beside + AROUND];
+    let ink = p.step.z * (2.0 * a.w + b.w + c.w + 2.0 * d.w) / 6.0;
+    let area = seen_area(a.xyz, b.xyz, d.xyz) + seen_area(a.xyz, d.xyz, c.xyz);
+    o.ink = min(ink / area, 1.0 / f32(p.batch.y));
+  }
   /* every layer a fraction of a pixel aside, so their edges do not line up */
   let aside = (fract(f32(g) * vec2f(0.7548777, 0.5698403)) - 0.5) * 2.0 / p.screen.xy;
   o.position = vec4f(a.x * 2.0 * p.screen.y / p.screen.x + aside.x, a.y * 2.0 - 1.0 + aside.y, 0.0, 1.0);
@@ -480,18 +490,17 @@ fn corner(base: i32, v: i32) -> vec4f { return points[base + (v & 1) * AROUND + 
         uses: { points: 'points', flow: 'flow' },
         vertex: `
 struct Dot { @builtin(position) position: vec4f, @location(0) velocity: vec3f, @location(1) corner: vec2f }
-/* Two triangles per dot, all in one go: an instance of four corners each would cost
-   the graphics card more than the dots themselves. */
-const CORNERS = array<vec2f, 6>(vec2f(-0.5, -0.5), vec2f(0.5, -0.5), vec2f(-0.5, 0.5),
-  vec2f(-0.5, 0.5), vec2f(0.5, -0.5), vec2f(0.5, 0.5));
+/* One triangle around each dot, all in one go: an instance per dot would cost the
+   graphics card more than the dots themselves. */
+const CORNERS = array<vec2f, 3>(vec2f(-0.5, -0.5), vec2f(1.5, -0.5), vec2f(-0.5, 1.5));
 @vertex fn dot_at(@builtin(vertex_index) vertex: u32) -> Dot {
-  let n = i32(vertex / 6u);
+  let n = i32(vertex / 3u);
   let x = points[p.which.x * SPECKS + n * 8 + n % 8].xyz;
   let wide = n % 16 == 0;
   let q = (x.xy - ORIGIN.xy) / SIZE.xy;
   var o: Dot;
   o.velocity = vec3f(sample_at(flow, x).xy, select(1.0, 0.004, wide));
-  o.corner = CORNERS[vertex % 6u];
+  o.corner = CORNERS[vertex % 3u];
   if (any(q < vec2f(0.0)) || any(q > vec2f(1.0))) { o.position = vec4f(9.0, 9.0, 9.0, 1.0); return o; }
   let reach = select(3.0, 17.0, wide) / vec2f(${mapWide}.0, ${mapHigh}.0);
   o.position = vec4f((q + o.corner * reach) * 2.0 - 1.0, 0.0, 1.0);
@@ -499,6 +508,7 @@ const CORNERS = array<vec2f, 6>(vec2f(-0.5, -0.5), vec2f(0.5, -0.5), vec2f(-0.5,
 }`,
         fragment: `
 @fragment fn paint(@location(0) velocity: vec3f, @location(1) corner: vec2f) -> @location(0) vec4f {
+  if (any(corner > vec2f(0.5))) { discard; }
   return vec4f(velocity.xy, 1.0, 0.0) * velocity.z * exp(-9.0 * dot(corner, corner));
 }`,
       },

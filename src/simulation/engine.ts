@@ -58,8 +58,13 @@ async function messageDelay(device: GPUDevice): Promise<number> {
   return longest
 }
 
-/** Times work by the graphics card's own clock: one piece of work at a time. */
-function createStopwatch(device: GPUDevice) {
+/**
+ * Times work by the graphics card's own clock: one piece of work at a time.
+ *
+ * The marks are passes that draw nothing into the texture the work ends in. A phone
+ * chip computes and draws side by side, and would not wait for the drawing otherwise.
+ */
+function createStopwatch(device: GPUDevice, end: GPUTextureView) {
   const marks = device.createQuerySet({ type: 'timestamp', count: 2 })
   /* QUERY_RESOLVE | COPY_SRC, MAP_READ | COPY_DST */
   const resolved = device.createBuffer({ size: 16, usage: 0x204 })
@@ -68,7 +73,8 @@ function createStopwatch(device: GPUDevice) {
 
   const mark = (encoder: GPUCommandEncoder, at: 'begin' | 'end') =>
     encoder
-      .beginComputePass({
+      .beginRenderPass({
+        colorAttachments: [{ view: end, loadOp: 'load', storeOp: 'store' }],
         timestampWrites:
           at === 'begin'
             ? { querySet: marks, beginningOfPassWriteIndex: 0 }
@@ -123,9 +129,12 @@ async function openWebGPU(
     return null
   }
 
+  const format = gpu.getPreferredCanvasFormat()
+  /* RENDER_ATTACHMENT; see webgpu/tank.ts on the missing constants. */
+  const unseen = device.createTexture({ size: [8, 8], format, usage: 0x10 })
   /* Without any usable clock the page could not tell what this device can do. */
   const stopwatch = device.features.has('timestamp-query')
-    ? createStopwatch(device)
+    ? createStopwatch(device, unseen.createView())
     : null
   if (!stopwatch && delay > PROMPT) {
     device.destroy()
@@ -138,7 +147,6 @@ async function openWebGPU(
     device.destroy()
     return null
   }
-  const format = gpu.getPreferredCanvasFormat()
   context.configure({ device, format, alphaMode: 'opaque' })
 
   let freed = false
@@ -151,8 +159,6 @@ async function openWebGPU(
     fail()
   })
 
-  /* RENDER_ATTACHMENT; see webgpu/tank.ts on the missing constants. */
-  const unseen = device.createTexture({ size: [8, 8], format, usage: 0x10 })
   let shown = false
   let behind = 0
   /* The message comes late, so pictures seem to be behind that are long done. */

@@ -31,7 +31,7 @@ import {
 } from './shaders'
 
 /* The browser has these as globals; TypeScript's own DOM library does not. */
-const BUFFER = { copyTo: 0x8, uniform: 0x40, storage: 0x80 }
+const BUFFER = { copyTo: 0x8, index: 0x10, uniform: 0x40, storage: 0x80 }
 const TEXTURE = { read: 0x4, write: 0x8, draw: 0x10 }
 const STAGE = { vertex: 0x1, fragment: 0x2, compute: 0x4 }
 
@@ -51,6 +51,11 @@ const STIR = 0.006
 
 /* Water moves smoothly and needs fewer steps than the ink in it. */
 const WATER_STEP = 0.0095
+/* Longest step for carrying ink at once, in seconds. */
+const INK_STEP = 0.016
+/* A drop that is not drawn for this long is carried on all the same: the water it
+   would have to follow changes meanwhile. */
+const MOST_OWED = 0.05
 /* While the newest drop is this young it moves fast and is drawn more often. */
 const QUICK = 2.5
 /* A drop younger than this is always drawn whole. */
@@ -112,6 +117,8 @@ interface Program {
 interface Slot {
   age: number
   shape: DropShape | null
+  /** Seconds its layers still have to be carried on. */
+  owed: number
   /** Whether it still has to push the water it lands in. */
   landing: boolean
   /** Number of the last redraw; 0 is never. */
@@ -120,6 +127,19 @@ interface Slot {
   whole: boolean
   /** The share whose turn is next. */
   share: number
+}
+
+/** Layers of one drop that go into one picture. */
+interface Planned {
+  /** Their parameters. */
+  at: number
+  batch: number
+  /** Whether they are stored layers, read where they lie. */
+  direct: boolean
+  view: GPUTextureView
+  clear: boolean
+  w: number
+  h: number
 }
 
 /** The pictures of all drops, one per drop and share. */
@@ -249,13 +269,34 @@ export async function createTank(
       Math.floor((maxComputeWorkgroupsPerDimension * 64) / layerPoints),
       Math.floor(maxStorageBufferBindingSize / (layerPoints * VEC4)),
     )
-    const between = list('layers between', batchSize * layerPoints * VEC4)
+    const betweenList = list('layers between', batchSize * layerPoints * VEC4)
     const motion = image(
       'motion',
       [map[0] * 2, map[1] * 2, 1],
       'rgba16float',
       TEXTURE.read | TEXTURE.draw,
     )
+
+    /* The two triangles between four points, both beginning with the first of them.
+       In narrow columns, so that a point is still at hand when it is needed again. */
+    const indices: number[] = []
+    const column = 16
+    for (let left = 0; left < around; left += column) {
+      for (let row = 0; row < along - 1; row++) {
+        for (let i = left; i < Math.min(around, left + column); i++) {
+          const a = row * around + i
+          const c = row * around + ((i + 1) % around)
+          indices.push(a, a + around, c + around, a, c + around, c)
+        }
+      }
+    }
+    const corners = device.createBuffer({
+      label: 'corners',
+      size: indices.length * 4,
+      usage: BUFFER.index | BUFFER.copyTo,
+    })
+    owned.push(corners)
+    device.queue.writeBuffer(corners, 0, new Uint32Array(indices))
 
     /* --- programs -------------------------------------------------------- */
 
@@ -355,7 +396,6 @@ export async function createTank(
           layout: pipelineLayout,
           vertex: { module },
           fragment: { module, targets: [targets[name]!] },
-          primitive: { topology: name === 'layer' ? 'triangle-strip' : 'triangle-list' },
         })
       }
       return program
@@ -474,6 +514,7 @@ export async function createTank(
     const slots = Array.from({ length: SLOTS }, (): Slot => ({
       age: Infinity,
       shape: null,
+      owed: 0,
       landing: false,
       seen: 0,
       whole: false,
@@ -483,8 +524,12 @@ export async function createTank(
     let nextSlot = 0
     let clock = 0
     let owed = 0
+    let stirred = true
     let redraws = 0
     let round = 0
+    /* Layers that are to be drawn, and how many places between the stored ones they take. */
+    const planned: Planned[] = []
+    let taken = 0
 
     /* --- pouring --------------------------------------------------------- */
 
@@ -510,6 +555,7 @@ export async function createTank(
       slots[nextSlot] = {
         age: 0,
         shape,
+        owed: 0,
         landing: true,
         seen: 0,
         whole: false,
@@ -582,23 +628,45 @@ export async function createTank(
       })
     }
 
+    /** Lets the water carry points on, in as many steps as the time needs. */
+    function carry(run: Compute, program: Program, index: number, time: number) {
+      const steps = Math.max(1, Math.ceil(time / INK_STEP))
+      const at = params({ step: [time / steps, 0, 0, steps], which: [index] })
+      const [points, length] =
+        program === P.carrySpecks ? [speckPoints, specks] : [layerList, dropPoints]
+      run(program, at, { flow: flows[0], points }, overList(length))
+    }
+
+    /** Carries the layers of a drop on to the present. */
+    function catchUp(run: Compute, index: number) {
+      const slot = slots[index]
+      if (slot.owed > 0) carry(run, P.carryLayers, index, slot.owed)
+      slot.owed = 0
+    }
+
+    const floating = () => slots.map((_, i) => i).filter((i) => slots[i].age <= LIFE)
+
+    /**
+     * The water moves in steps of its own, and the specks with it: nothing else asks
+     * for them. The layers of a drop are carried on when the drop is drawn.
+     */
     function step(dt: number) {
       owed += dt
+      clock += dt
       if (owed >= WATER_STEP || slots.some((slot) => slot.landing)) {
+        computing((run) => {
+          for (const i of floating()) carry(run, P.carrySpecks, i, owed)
+        })
         moveWater(owed)
         owed = 0
+        stirred = true
       }
-      clock += dt
-      for (const slot of slots) slot.age += dt
-      const flow = flows[0]
-      computing((run) =>
-        slots.forEach((slot, i) => {
-          if (slot.age > LIFE) return
-          const at = params({ step: [dt], which: [i] })
-          run(P.carrySpecks, at, { flow, points: speckPoints }, overList(specks))
-          run(P.carryLayers, at, { flow, points: layerList }, overList(dropPoints))
-        }),
-      )
+      for (const slot of slots) {
+        slot.age += dt
+        slot.owed += dt
+      }
+      const late = floating().filter((i) => slots[i].owed > MOST_OWED)
+      if (late.length) computing((run) => late.forEach((i) => catchUp(run, i)))
       submit()
     }
 
@@ -665,38 +733,60 @@ export async function createTank(
 
       for (let first = 0; first < count; first += most) {
         const batch = Math.min(most, count - first)
+        if (!direct && taken + batch > batchSize) drawPlanned()
         const at = params({
           step: [0, 0, (ABSORPTION * volume) / sub],
           batch: [first, sub, skip, share],
-          which: [index, direct ? index * dropPoints : 0, direct ? 1 : 0, batch],
+          which: [
+            index,
+            direct ? index * dropPoints : taken * layerPoints,
+            direct ? 1 : 0,
+            batch,
+          ],
           screen: [w, h],
           cut,
         })
-        if (!direct) {
-          computing((run) =>
-            run(
-              P.interpolate,
-              at,
-              { points: layerList, out: between },
-              overList(batch * layerPoints),
-            ),
-          )
-        }
+        planned.push({
+          at,
+          batch,
+          direct,
+          view: into.layers[picture],
+          clear: !first,
+          w,
+          h,
+        })
+        if (!direct) taken += batch
+      }
+    }
+
+    /**
+     * Draws what has been planned: first every computation, then every picture. A
+     * graphics card that has to switch between the two waits each time.
+     */
+    function drawPlanned() {
+      const between = planned.filter((batch) => !batch.direct)
+      if (between.length) {
+        computing((run) => {
+          for (const { at, batch } of between) {
+            const given = { points: layerList, out: betweenList }
+            run(P.interpolate, at, given, overList(batch * layerPoints))
+          }
+        })
+      }
+      for (const { at, batch, direct, view, clear, w, h } of planned) {
+        const loadOp = clear ? 'clear' : 'load'
         const pass = record().beginRenderPass({
-          colorAttachments: [
-            {
-              view: into.layers[picture],
-              loadOp: first ? 'load' : 'clear',
-              storeOp: 'store',
-            },
-          ],
+          colorAttachments: [{ view, loadOp, storeOp: 'store' }],
         })
         pass.setViewport(0, 0, w, h, 0, 1)
         pass.setPipeline(P.layer.render!)
-        bind(pass, P.layer, at, { points: direct ? layerList : between })
-        pass.draw(2 * around + 2, (along - 1) * batch)
+        bind(pass, P.layer, at, { points: direct ? layerList : betweenList })
+        pass.setIndexBuffer(corners, 'uint32')
+        pass.drawIndexed(indices.length, batch)
         pass.end()
       }
+      planned.length = 0
+      taken = 0
     }
 
     /**
@@ -759,7 +849,7 @@ export async function createTank(
             points: speckPoints,
             flow: flows[0],
           })
-          pass.draw(6 * (Math.floor(specks / 8) - 1))
+          pass.draw(3 * (Math.floor(specks / 8) - 1))
         }
       })
     }
@@ -772,9 +862,12 @@ export async function createTank(
         .filter((i) => remains(slots[i].age) > 0)
         .sort((a, b) => slots[a].age - slots[b].age)
 
-      for (const i of choose(live, effort.turns, !kept))
-        renew(all, i, Boolean(kept), effort)
-      drawMotion(live)
+      const chosen = choose(live, effort.turns, !kept)
+      computing((run) => chosen.forEach((i) => catchUp(run, i)))
+      for (const i of chosen) renew(all, i, Boolean(kept), effort)
+      drawPlanned()
+      if (stirred) drawMotion(live)
+      stirred = false
 
       const at = params({
         step: [0, 0, 0, SOFT],
