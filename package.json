@@ -19,7 +19,6 @@
     "@frufus/design-system": "github:frufus/design-system#9b0eca2ebc5bf140a190f5a00f5c76ac76fb2cc3",
     "@tailwindcss/vite": "^4.3.3",
     "tailwindcss": "^4.3.3",
-    "three": "^0.185.1",
     "vue": "^3.5.41",
     "vue-i18n": "^11.4.10"
   },
@@ -27,7 +26,6 @@
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.62.1",
     "@types/node": "^24.13.3",
-    "@types/three": "^0.185.4",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vitest/coverage-v8": "^4.1.11",
     "@vue/eslint-config-prettier": "^10.2.0",

@@ -1,22 +1,20 @@
 /*
- * Whether this browser can give us a WebGL context at all.
+ * Whether this browser can give us what the simulation needs: a WebGL 2 context
+ * that can draw into floating-point textures, where the water is kept.
  *
- * Asked on a throwaway canvas. three.js logs an error of its own before
- * throwing when a context cannot be created, so letting it find out leaves a
- * red line in the console of every visitor without WebGL — for a case the page
- * handles perfectly. The probe gets its own canvas because an element can only
- * ever hold one context, and releases it rather than holding one of the
- * browser's few slots.
+ * Asked on a throwaway canvas, which releases its context rather than holding
+ * one of the browser's few slots.
  *
  * Shared with the motion switch, which has nothing to switch without it.
  */
 export function webglAvailable(): boolean {
   try {
     const probe = document.createElement('canvas')
-    const gl = probe.getContext('webgl2') ?? probe.getContext('webgl')
+    const gl = probe.getContext('webgl2')
     if (!gl) return false
+    const draws = gl.getExtension('EXT_color_buffer_float') !== null
     gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
+    return draws
   } catch {
     return false
   }

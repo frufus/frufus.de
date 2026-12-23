@@ -14,7 +14,7 @@ function render() {
 /* jsdom has no WebGL. Each test says which browser it is pretending to be. */
 function webgl(available: boolean) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-    (available ? { getExtension: () => null } : null) as unknown as RenderingContext,
+    (available ? { getExtension: () => ({ loseContext: () => {} }) } : null) as unknown as RenderingContext,
   )
 }
 
