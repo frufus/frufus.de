@@ -5,6 +5,11 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>frufus.de</title>
+    <!-- The browser's own bars, in the colour of the water. Transcribed, because a
+         meta element resolves no custom property; tests/unit/theme-colour.test.ts
+         compares them with the design system. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="oklch(0.985 0.005 214)" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="oklch(0.132 0.013 214)" />
     <script>
       /*
        * The appearance has to be on the document before the first paint, or the
@@ -25,6 +30,10 @@
                 ? 'dark'
                 : 'light'
           document.documentElement.dataset.theme = appearance
+          /* A stored choice may differ from the system's, which the bars would follow. */
+          var bars = document.querySelectorAll('meta[name="theme-color"]')
+          var water = document.querySelector('meta[name="theme-color"][media*="' + appearance + '"]').content
+          for (var i = 0; i < bars.length; i++) bars[i].content = water
         } catch (error) {
           /* No storage, no matchMedia: the stylesheet's own defaults apply. */
         }
