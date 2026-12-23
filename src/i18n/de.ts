@@ -9,7 +9,9 @@ export default {
   },
   person: {
     name: 'Nico Rößel',
-    sentence: 'Software-Entwickler zwischen Flensburg und Hamburg. Den Rest der Zeit Bastler.',
+    /* Held together, so the last words never stand alone on a line. */
+    sentence:
+      'Software-Entwickler zwischen Flensburg und Hamburg. Den Rest der Zeit Bastler, zum\u00a0Beispiel\u00a0das\u00a0hier.',
   },
   links: {
     github: 'GitHub',
