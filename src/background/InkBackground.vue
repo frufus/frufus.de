@@ -275,7 +275,7 @@ async function start() {
       return
     }
 
-    const verdict = governor.observe(clock, Math.max(now - drawn, engine!.load()))
+    const verdict = governor.observe(clock, now - drawn)
     drawn = now
     if (verdict === 'give up') return failed()
 
@@ -288,7 +288,6 @@ async function start() {
       refill().catch(failed)
       return
     }
-    engine!.begin()
     if (clock > nextDrop && !clearing) pour()
 
     tank.step(delta * SLOW)

@@ -15,11 +15,8 @@ export interface Engine {
   measure(work: () => void): Promise<number>
   /** Pictures go to the canvas from now on; until then nobody sees them. */
   show(): void
-  /** To be called around the work for one picture. */
-  begin(): void
+  /** To be called after a picture was drawn. */
   sent(): void
-  /** Milliseconds the graphics card took for a recent picture; 0 when unknown. */
-  load(): number
   /** Whether the graphics card is too far behind; the next picture has to wait. */
   busy(): boolean
   /** Whether the canvas really has this size. */
@@ -158,8 +155,6 @@ async function openWebGPU(
   const unseen = device.createTexture({ size: [8, 8], format, usage: 0x10 })
   let shown = false
   let behind = 0
-  let timing = false
-  let load = 0
   /* The message comes late, so pictures seem to be behind that are long done. */
   const most = QUEUE + Math.ceil(Math.min(delay, 130) / 16)
   const target = () => (shown ? context.getCurrentTexture() : unseen).createView()
@@ -181,24 +176,13 @@ async function openWebGPU(
     show: () => {
       shown = true
     },
-    begin: () => {
-      timing = stopwatch?.start() ?? false
-    },
     sent: () => {
       behind++
       const done = () => {
         behind--
       }
       device.queue.onSubmittedWorkDone().then(done, done)
-      /* A device that is gone cannot answer; `lost` takes care of that. */
-      if (timing)
-        stopwatch?.stop().then(
-          (ms) => (load = ms),
-          () => {},
-        )
-      timing = false
     },
-    load: () => load,
     busy: () => behind >= most,
     fits: () => true,
     free: () => {
@@ -241,9 +225,7 @@ async function openWebGL(
       return Promise.resolve(performance.now() - from)
     },
     show: () => {},
-    begin: () => {},
     sent: () => {},
-    load: () => 0,
     busy: () => false,
     fits: (width, height) =>
       gl.drawingBufferWidth === width && gl.drawingBufferHeight === height,
