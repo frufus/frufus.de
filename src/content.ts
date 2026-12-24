@@ -17,6 +17,9 @@ export const contact = {
   linkedin: 'https://www.linkedin.com/in/nicoroessel',
 } as const
 
+/** Where the page itself can be read. */
+export const source = 'https://github.com/frufus/frufus.de'
+
 /** Every value the release gate has to look at, flattened to dotted paths. */
 export const placeholderCandidates: ReadonlyArray<readonly [string, string]> = Object.entries(
   contact,

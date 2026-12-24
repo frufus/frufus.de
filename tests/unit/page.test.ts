@@ -14,7 +14,9 @@ function render() {
 /* jsdom has no WebGL. Each test says which browser it is pretending to be. */
 function webgl(available: boolean) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-    (available ? { getExtension: () => ({ loseContext: () => {} }) } : null) as unknown as RenderingContext,
+    (available
+      ? { getExtension: () => ({ loseContext: () => {} }) }
+      : null) as unknown as RenderingContext,
   )
 }
 
@@ -31,7 +33,22 @@ describe('the page', () => {
     const page = render()
 
     expect(page.get('h1').text()).toBe(de.person.name)
-    expect(page.get('.site-sentence').text()).toBe(de.person.sentence)
+    expect(page.get('.site-sentence').text()).toBe(
+      de.person.sentence.replace('{link}', de.person.sentenceLink),
+    )
+  })
+
+  it('leads from the sentence to its own source, in a new tab', () => {
+    const link = render().get('.site-sentence a')
+
+    expect(link.text()).toBe('hier')
+    expect(link.attributes()).toMatchObject({
+      href: 'https://github.com/frufus/frufus.de',
+      target: '_blank',
+      rel: 'noreferrer',
+    })
+    /* The name begins with the visible word, for whoever says it to their computer. */
+    expect(link.attributes('aria-label')).toMatch(/^hier/)
   })
 
   it('offers exactly three ways onward, in order', () => {
@@ -81,13 +98,19 @@ describe('the page', () => {
     await page.vm.$nextTick()
 
     expect(page.get('h1').text()).toBe(en.person.name)
-    expect(page.get('.site-sentence').text()).toBe(en.person.sentence)
-    expect(page.get('.site-switch--wide').attributes('aria-label')).toBe(en.language.toGerman)
+    expect(page.get('.site-sentence').text()).toBe(
+      en.person.sentence.replace('{link}', en.person.sentenceLink),
+    )
+    expect(page.get('.site-switch--wide').attributes('aria-label')).toBe(
+      en.language.toGerman,
+    )
   })
 
   it('names both switches for a reader who cannot see them', () => {
     const page = render()
-    const names = page.findAll('button[aria-label]').map((node) => node.attributes('aria-label'))
+    const names = page
+      .findAll('button[aria-label]')
+      .map((node) => node.attributes('aria-label'))
 
     expect(names).toContain(de.appearance.toDark)
     expect(names).toContain(de.language.toEnglish)

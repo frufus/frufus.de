@@ -250,6 +250,28 @@ body {
   text-wrap: pretty;
 }
 
+/* A word in the sentence that happens to lead somewhere. */
+.site-sentence-link {
+  position: relative;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color 240ms ease-out;
+}
+
+/* Easier to hit than the word is tall. */
+.site-sentence-link::after {
+  content: '';
+  position: absolute;
+  inset: -10px -8px;
+}
+
+.site-sentence-link:hover,
+.site-sentence-link:focus-visible {
+  color: var(--site-text-action);
+}
+
 .site-links {
   /* One grid for all rows, so the destinations share an edge whatever the labels
      are called in either language. */
@@ -447,6 +469,7 @@ body {
 
 /* The design system's own focus ring, on this project's own controls. */
 .site-switch:focus-visible,
+.site-sentence-link:focus-visible,
 .site-link:focus-visible {
   outline: var(--fds-focus-width) solid var(--fds-focus);
   outline-offset: var(--fds-focus-offset);
@@ -458,6 +481,7 @@ body {
  * instead, and the control's own is put away for as long as that lasts.
  */
 .site-content[data-blending='true'] .site-switch:focus-visible,
+.site-content[data-blending='true'] .site-sentence-link:focus-visible,
 .site-content[data-blending='true'] .site-link:focus-visible {
   outline: none;
 }

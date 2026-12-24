@@ -17,7 +17,9 @@ describe('the page before its script', () => {
     ])
     for (const [i, catalogue] of [de, en].entries()) {
       expect(pages[i].querySelector('h1')?.textContent).toBe(catalogue.person.name)
-      expect(pages[i].textContent).toContain(catalogue.person.sentence)
+      expect(pages[i].textContent).toContain(
+        catalogue.person.sentence.replace('{link}', catalogue.person.sentenceLink),
+      )
       expect(pages[i].querySelectorAll('a.site-link')).toHaveLength(3)
     }
   })
