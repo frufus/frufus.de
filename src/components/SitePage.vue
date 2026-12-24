@@ -16,7 +16,18 @@
       -->
       <div class="site-waterline" aria-hidden="true"></div>
 
-      <p class="site-sentence">{{ t('person.sentence') }}</p>
+      <i18n-t keypath="person.sentence" tag="p" class="site-sentence" scope="global">
+        <template #link>
+          <a
+            class="site-sentence-link"
+            :href="source"
+            target="_blank"
+            rel="noreferrer"
+            :aria-label="t('person.sentenceLinkName')"
+            >{{ t('person.sentenceLink') }}</a
+          >
+        </template>
+      </i18n-t>
 
       <ul class="site-links">
         <li v-for="link in links" :key="link.key">
@@ -71,7 +82,7 @@ import AppearanceSwitch from '@/components/AppearanceSwitch.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import MotionSwitch from '@/components/MotionSwitch.vue'
 import { backgroundRunning } from '@/background/state'
-import { contact, destinationOf } from '@/content'
+import { contact, destinationOf, source } from '@/content'
 
 const { t } = useI18n()
 
@@ -87,7 +98,12 @@ const { t } = useI18n()
 const links = computed(() =>
   [
     { key: 'github', label: 'links.github', href: contact.github, newTab: true },
-    { key: 'email', label: 'links.email', href: `mailto:${contact.email}`, newTab: false },
+    {
+      key: 'email',
+      label: 'links.email',
+      href: `mailto:${contact.email}`,
+      newTab: false,
+    },
     { key: 'linkedin', label: 'links.linkedin', href: contact.linkedin, newTab: true },
   ].map((link) => ({ ...link, destination: destinationOf(link.href) })),
 )

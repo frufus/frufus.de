@@ -19,7 +19,10 @@ export function isLanguage(value: unknown): value is Language {
  * Both inputs are treated as untrusted: storage can hold anything, and
  * `navigator.languages` is absent in some environments.
  */
-export function resolveLanguage(stored: unknown, preferred: readonly string[] = []): Language {
+export function resolveLanguage(
+  stored: unknown,
+  preferred: readonly string[] = [],
+): Language {
   if (isLanguage(stored)) return stored
 
   for (const tag of preferred) {

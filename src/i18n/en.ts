@@ -12,7 +12,11 @@ export default {
     name: 'Nico Rößel',
     /* Held together, so the last words never stand alone on a line. */
     sentence:
-      'Software developer between Flensburg and Hamburg. A tinkerer the rest of the time. This,\u00a0for\u00a0example.',
+      'Software developer between Flensburg and Hamburg. A tinkerer the rest of the time. {link},\u00a0for\u00a0example.',
+    /* The word in the sentence that leads to the source, and its name for a reader who
+       hears it without the sentence. */
+    sentenceLink: 'This',
+    sentenceLinkName: 'This: the source of this page on GitHub',
   },
   links: {
     github: 'GitHub',
