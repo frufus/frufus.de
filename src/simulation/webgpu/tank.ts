@@ -32,7 +32,7 @@ import {
 
 /* The browser has these as globals; TypeScript's own DOM library does not. */
 const BUFFER = { copyTo: 0x8, index: 0x10, uniform: 0x40, storage: 0x80 }
-const TEXTURE = { read: 0x4, write: 0x8, draw: 0x10 }
+const TEXTURE = { copy: 0x3, read: 0x4, write: 0x8, draw: 0x10 }
 const STAGE = { vertex: 0x1, fragment: 0x2, compute: 0x4 }
 
 const MARGIN = 0.12
@@ -82,10 +82,48 @@ export interface Band {
   height: number
 }
 
+/** What a picture shows: its middle in the tank, and how many times magnified. */
+export interface Camera {
+  x: number
+  y: number
+  zoom: number
+}
+
+const WHOLE_VIEW: Camera = { x: 0, y: 0.5, zoom: 1 }
+
+/* Layers drawn in one go for a closer look. Few enough that a gesture stays smooth. */
+const CHUNK = 24
+
+/** The work on a closer look at ink that is held still. */
+interface CloseUp {
+  /** What the finished picture shows. */
+  shows: Camera
+  /** The picture of everything, for what lies outside of the finished one. */
+  whole: Image
+  /** The camera being drawn for, and what is still to be drawn. */
+  goal: Camera | null
+  owing: { index: number; first: number }[]
+}
+
 /** A tank in which the ink can be asked to make way. */
 export interface PartingTank extends Tank {
   part(band: Band | null): void
+  /**
+   * Shows ink that is held still through a camera; to be called once per picture. While
+   * the camera moves (`resting` is false) it enlarges what there is, afterwards it draws
+   * the ink itself, a little each time. True when there is nothing left to do.
+   */
+  closeUp(
+    width: number,
+    height: number,
+    colours: TankColours,
+    camera: Camera,
+    resting: boolean,
+  ): boolean
 }
+
+/* The layers of a closer look: as many as the finest level draws. */
+const CLOSE: Effort = { turns: 4, between: 5, rich: 1.6 }
 
 /** The features that make a difference, if the device has them. */
 export const WANTED: readonly GPUFeatureName[] = [
@@ -543,6 +581,8 @@ export async function createTank(
     /* Seconds since it began. */
     let sprung = 0
     let stirred = true
+    let camera = WHOLE_VIEW
+    let close: CloseUp | null = null
     let redraws = 0
     let round = 0
     /* Layers that are to be drawn, and how many places between the stored ones they take. */
@@ -719,7 +759,7 @@ export async function createTank(
           }),
         ),
         light: image('light', [w, h, 1], 'r16float', usage),
-        calmed: image('calmed', [w, h, 1], 'r16float', usage),
+        calmed: image('calmed', [w, h, 1], 'r16float', usage | TEXTURE.copy),
         w,
         h,
         scale: new Array<number>(count).fill(1),
@@ -771,6 +811,7 @@ export async function createTank(
           ],
           screen: [w, h],
           cut,
+          camera: [camera.x, camera.y, camera.zoom],
         })
         planned.push({
           at,
@@ -881,7 +922,9 @@ export async function createTank(
     }
 
     function draw(w: number, h: number, colours: TankColours, effort: Effort) {
-      const kept = pictures?.w === w && pictures.h === h ? pictures : null
+      /* After a closer look the pictures show something else. */
+      const kept = pictures?.w === w && pictures.h === h && !close ? pictures : null
+      leaveCloseUp()
       const all = kept ?? makePictures(w, h)
       const live = slots
         .map((_, i) => i)
@@ -908,8 +951,115 @@ export async function createTank(
       })
       covering(P.absorb, all.light.view, at, { pictures: all.image, motion })
       covering(P.calm, all.calmed.view, at, { light: all.light })
-      covering(P.finish, target(), at, { light: all.calmed })
+      covering(P.finish, target(), at, { light: all.calmed, whole: all.calmed })
       submit()
+    }
+
+    function leaveCloseUp() {
+      if (!close) return
+      owned.splice(owned.indexOf(close.whole.texture), 1)
+      close.whole.texture.destroy()
+      groups.clear()
+      close = null
+      camera = WHOLE_VIEW
+    }
+
+    const layersAbove = (index: number) => layers * layersBetween(slots[index].age, CLOSE)
+
+    /** Draws some layers of one drop, all of them into its first picture. */
+    function drawChunk(into: Pictures, index: number, first: number) {
+      const slot = slots[index]
+      const { cut, volume } = slot.shape!
+      const sub = layersBetween(slot.age, CLOSE)
+      const batch = Math.min(CHUNK, layers * sub - first)
+      const { w, h } = into
+      const at = params({
+        step: [0, 0, (ABSORPTION * volume) / sub],
+        batch: [first, sub, 1, 0],
+        which: [index, 0, 0, batch],
+        screen: [w, h],
+        cut,
+        camera: [camera.x, camera.y, camera.zoom],
+      })
+      const view = into.layers[index * shares]
+      planned.push({ at, batch, direct: false, view, clear: first === 0, w, h })
+      drawPlanned()
+    }
+
+    function closeUp(
+      w: number,
+      h: number,
+      colours: TankColours,
+      wanted: Camera,
+      resting: boolean,
+    ): boolean {
+      if (!pictures || pictures.w !== w || pictures.h !== h) return true
+      const all = pictures
+      const live = slots.map((_, i) => i).filter((i) => remains(slots[i].age) > 0)
+      if (!close) {
+        const usage = TEXTURE.read | TEXTURE.draw | TEXTURE.copy
+        close = {
+          shows: WHOLE_VIEW,
+          whole: image('whole', [w, h, 1], 'r16float', usage),
+          goal: null,
+          owing: [],
+        }
+        const from = { texture: all.calmed.texture }
+        record().copyTextureToTexture(from, { texture: close.whole.texture }, [w, h])
+      }
+      const same = (a: Camera | null, b: Camera) =>
+        a !== null && a.x === b.x && a.y === b.y && a.zoom === b.zoom
+
+      if (resting && !same(close.shows, wanted)) {
+        if (!same(close.goal, wanted)) {
+          close.goal = wanted
+          close.owing = live.flatMap((index) =>
+            Array.from({ length: Math.ceil(layersAbove(index) / CHUNK) }, (_, n) => ({
+              index,
+              first: n * CHUNK,
+            })),
+          )
+        }
+        camera = wanted
+        const next = close.owing.shift()
+        if (next) drawChunk(all, next.index, next.first)
+        if (close.owing.length === 0) {
+          for (const slot of slots) slot.whole = true
+          const at = params({
+            screen: [w, h],
+            left: slots.map((slot) => remains(slot.age)),
+            counts: [1, 1, 1, 1],
+            scale: all.scale.map(() => 1),
+          })
+          covering(P.absorb, all.light.view, at, { pictures: all.image, motion })
+          covering(P.calm, all.calmed.view, at, { light: all.light })
+          close.shows = wanted
+          close.goal = null
+        }
+      } else if (!resting) {
+        close.goal = null
+      }
+
+      const { shows } = close
+      const exact = same(shows, wanted)
+      const at = params({
+        step: [0, 0, 0, SOFT],
+        screen: [w, h],
+        camera: [wanted.x, wanted.y, wanted.zoom],
+        lens: exact
+          ? [0, 0, 0]
+          : [
+              (wanted.x - shows.x) * shows.zoom * h,
+              (shows.y - wanted.y) * shows.zoom * h,
+              shows.zoom / wanted.zoom,
+            ],
+        water: colours.water,
+        thin: colours.thin,
+        core: colours.core,
+      })
+      covering(P.finish, target(), at, { light: all.calmed, whole: close.whole })
+      submit()
+      return exact
     }
 
     /** Sets where clear water streams in, or stops it. */
@@ -920,6 +1070,6 @@ export async function createTank(
 
     const empty = () => slots.every((slot) => remains(slot.age) <= 0)
 
-    return { drop, step, draw, part, empty, free }
+    return { drop, step, draw, part, empty, free, closeUp }
   }
 }

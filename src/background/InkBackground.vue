@@ -26,12 +26,14 @@ import {
 } from '@/background/budget'
 import { webglAvailable } from '@/background/capability'
 import { readInkColours } from '@/background/inkColours'
+import { approach, watchLens, WHOLE } from '@/background/lens'
 import { band, watchRows } from '@/background/parting'
 import {
   backgroundLost,
   backgroundRunning,
   setBackgroundLost,
   setBackgroundRunning,
+  setLook,
 } from '@/background/state'
 import { motion, motionChosen } from '@/motion/useMotion'
 import { openEngine, type AnyTank, type Engine } from '@/simulation/engine'
@@ -66,8 +68,8 @@ let stop: (() => void) | null = null
 interface Hold {
   /** Stops it where it is; false when there is nothing worth keeping. */
   hold(): boolean
-  /** Draws the held picture again, for a new size or new colours. */
-  redraw(): void
+  /** Shows the held picture in new colours. */
+  recolour(): void
   resume(): void
 }
 let running: Hold | null = null
@@ -78,6 +80,7 @@ function teardown() {
   running = null
   mounted.value = false
   setBackgroundRunning(false)
+  setLook('none')
 }
 
 /*
@@ -155,7 +158,7 @@ watch(
 watch(appearance, () => {
   if (!stop) return
   colours = readInkColours(document.documentElement) ?? colours
-  running?.redraw()
+  running?.recolour()
 })
 
 /** Times water and ink on the smallest tank. */
@@ -350,12 +353,30 @@ async function start() {
 
   /* Held still. A settled drop is drawn in thirds, so three pictures bring all of it
      to the same moment, and there is time to draw it as finely as the level goes. */
-  let held = false
+  let held: AbortController | null = null
   let owing = 0
+
+  /* Where the reader looks, and where they are on the way to. */
+  let camera = WHOLE
+  let goal = WHOLE
+  let movedAt = 0
+
+  function lookThrough() {
+    camera = approach(camera, goal, 0.24)
+    const [w, h] = [element!.width, element!.height]
+    const resting = camera === goal && performance.now() - movedAt > 140
+    const done = tank!.closeUp!(w, h, colours!, camera, resting)
+    engine!.sent()
+    return done && resting
+  }
 
   function settle() {
     if (signal.aborted || !tank || !window.innerWidth || !window.innerHeight) return
     try {
+      if (owing === 0) {
+        if (engine!.busy() || !lookThrough()) frame = requestAnimationFrame(settle)
+        return
+      }
       if (!engine!.busy()) {
         if (!paint(finestEffort(governor.level))) return failed()
         owing -= 1
@@ -363,7 +384,7 @@ async function start() {
     } catch {
       return failed()
     }
-    if (owing > 0) frame = requestAnimationFrame(settle)
+    if (owing > 0 || goal !== WHOLE) frame = requestAnimationFrame(settle)
   }
 
   function redraw() {
@@ -373,17 +394,57 @@ async function start() {
     frame = requestAnimationFrame(settle)
   }
 
-  window.addEventListener('resize', redraw, { signal })
+  /** New colours need no new ink, whatever is being looked at. */
+  function recolour() {
+    if (goal === WHOLE && camera === WHOLE) return redraw()
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(settle)
+  }
+
+  /* What is seen close up was drawn for the old size: back to the whole of it. */
+  function resized() {
+    if (!held) return
+    camera = goal = WHOLE
+    setLook('whole')
+    redraw()
+  }
+  window.addEventListener('resize', resized, { signal })
+
+  function watchCamera(until: AbortSignal) {
+    if (!tank?.closeUp) return
+    const stage = element!.closest<HTMLElement>('.site')!
+    setLook('whole')
+    const ratio = () => window.innerWidth / window.innerHeight
+    watchLens(
+      stage,
+      until,
+      ratio,
+      () => goal,
+      (next, atOnce) => {
+        goal = next.zoom === 1 ? WHOLE : next
+        if (atOnce) camera = goal
+        movedAt = performance.now()
+        setLook(goal === WHOLE ? 'whole' : 'close')
+        cancelAnimationFrame(frame)
+        frame = requestAnimationFrame(settle)
+      },
+    )
+  }
   running = {
     hold() {
       if (!tank || tank.empty()) return false
-      held = true
+      held = new AbortController()
+      signal.addEventListener('abort', () => held?.abort())
+      watchCamera(held.signal)
       redraw()
       return true
     },
-    redraw,
+    recolour,
     resume() {
-      held = false
+      held?.abort()
+      held = null
+      camera = goal = WHOLE
+      setLook('none')
       onVisibility()
     },
   }
@@ -392,7 +453,7 @@ async function start() {
   function onVisibility() {
     cancelAnimationFrame(frame)
     if (document.hidden) return
-    if (held) return redraw()
+    if (held) return recolour()
     last = drawn = performance.now()
     frame = requestAnimationFrame(loop)
   }

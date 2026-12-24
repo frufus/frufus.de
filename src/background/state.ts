@@ -21,6 +21,20 @@ export function setBackgroundRunning(value: boolean): void {
 }
 
 /*
+ * How the reader looks at ink they have stopped: not at all, at the whole of it, or
+ * closer. Closer, the text steps aside (src/style.css), because it is the ink they want
+ * to see.
+ */
+export type Look = 'none' | 'whole' | 'close'
+const looking = ref<Look>('none')
+
+export const look = readonly(looking)
+
+export function setLook(value: Look): void {
+  looking.value = value
+}
+
+/*
  * Whether the background has given up for this visit: no WebGL context could be
  * made, the context was lost, or the device could not keep up even at the
  * lowest level. Unlike a pause, nothing the reader can press brings it back —
