@@ -25,6 +25,7 @@ import {
 } from '@/background/budget'
 import { webglAvailable } from '@/background/capability'
 import { readInkColours } from '@/background/inkColours'
+import { band, watchRows } from '@/background/parting'
 import {
   backgroundLost,
   backgroundRunning,
@@ -32,8 +33,8 @@ import {
   setBackgroundRunning,
 } from '@/background/state'
 import { motion } from '@/motion/useMotion'
-import { openEngine, type Engine } from '@/simulation/engine'
-import type { Tank, TankColours } from '@/simulation/tank'
+import { openEngine, type AnyTank, type Engine } from '@/simulation/engine'
+import type { TankColours } from '@/simulation/tank'
 
 /*
  * Ink dropped into water. The tank is a simulation of the real thing, on WebGPU
@@ -195,7 +196,7 @@ async function start() {
   const { signal } = events
   let frame = 0
   let engine: Engine | null = null
-  let tank: Tank | null = null
+  let tank: AnyTank | null = null
 
   stop = () => {
     events.abort()
@@ -236,6 +237,8 @@ async function start() {
     if (signal.aborted) return made.free()
     tank = made
   }
+
+  watchRows(signal)
 
   let clock = 0
   let nextDrop = 0.2
@@ -293,6 +296,7 @@ async function start() {
     }
     if (clock > nextDrop && !clearing) pour()
 
+    tank.part?.(band(element!, aspect))
     tank.step(delta * SLOW)
 
     const [w, h] = pictureSize(governor.level, width, height, window.devicePixelRatio)
