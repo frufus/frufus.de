@@ -102,7 +102,7 @@ describe('the page', () => {
       en.person.sentence.replace('{link}', en.person.sentenceLink),
     )
     expect(page.get('.site-switch--wide').attributes('aria-label')).toBe(
-      en.language.toGerman,
+      `DE EN: ${en.language.toGerman}`,
     )
   })
 
@@ -113,7 +113,7 @@ describe('the page', () => {
       .map((node) => node.attributes('aria-label'))
 
     expect(names).toContain(de.appearance.toDark)
-    expect(names).toContain(de.language.toEnglish)
+    expect(names).toContain(`DE EN: ${de.language.toEnglish}`)
   })
 
   it('offers the motion switch only where there is motion to switch', () => {
