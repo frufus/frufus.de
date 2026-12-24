@@ -77,16 +77,21 @@ const KEYS: Record<string, number> = { '+': 1.5, '=': 1.5, '-': 1 / 1.5 }
  */
 export function watchLens(
   stage: HTMLElement,
+  picture: Element,
   signal: AbortSignal,
   aspect: () => number,
   current: () => Camera,
   change: (camera: Camera, atOnce: boolean) => void,
 ): void {
   const pointers = new Map<number, Point>()
-  const at = (event: MouseEvent): Point => ({
-    x: event.clientX / window.innerWidth,
-    y: event.clientY / window.innerHeight,
-  })
+  /* As shares of the picture, not of the window: a page that scrolls is higher. */
+  const at = (event: MouseEvent): Point => {
+    const box = picture.getBoundingClientRect()
+    return {
+      x: (event.clientX - box.left) / box.width,
+      y: (event.clientY - box.top) / box.height,
+    }
+  }
   const onControl = (event: Event) =>
     event.target instanceof Element && event.target.closest('button') !== null
   const middle = (): Point => {
@@ -115,6 +120,14 @@ export function watchLens(
       const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 24 : 1
       const by = Math.max(-240, Math.min(240, event.deltaY * lines))
       zoom(Math.exp(-by * 0.0024), at(event))
+    },
+    { signal, passive: false },
+  )
+  /* Two fingers are for the ink, even where one finger scrolls the page. */
+  stage.addEventListener(
+    'touchmove',
+    (event) => {
+      if (event.touches.length > 1 && event.cancelable) event.preventDefault()
     },
     { signal, passive: false },
   )
