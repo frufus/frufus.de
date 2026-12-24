@@ -112,14 +112,12 @@ choice the switch SHALL follow `prefers-reduced-motion`.
 #### Scenario: The visitor pauses the motion
 
 - **WHEN** the visitor presses the switch while the simulation runs
-- **THEN** no further animation frame is requested
-- **AND** the canvas is removed and the still ground is shown
-- **AND** the content layer stops blending in the same frame
+- **THEN** the ink is held where it is (`changes/pause-holds`)
 - **AND** the switch is now named for starting the motion
 
-#### Scenario: The visitor starts it again
+#### Scenario: The visitor starts it on a still page
 
-- **WHEN** the visitor presses the switch while the motion is paused
+- **WHEN** the visitor presses the switch while the still ground is shown
 - **THEN** the simulation starts from empty water, as on a first visit
 - **AND** the content layer blends once the first frame is on screen
 

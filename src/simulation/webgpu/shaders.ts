@@ -85,6 +85,10 @@ export const PARAMS = {
   gap: 3,
   /** Where clear water streams in: middle x and y, half width and half height. */
   spring: 1,
+  /** What the picture shows: its middle in the tank, and how many times magnified. */
+  camera: 1,
+  /** From this picture's pixels to those of the one it is made from: offset and scale. */
+  lens: 1,
 } as const
 
 const WHOLE_NUMBERS = new Set(['batch', 'which', 'counts'])
@@ -163,7 +167,7 @@ fn body(k: i32, a: f32, c: f32, depth: f32) -> vec3f {
   let upright = turn(v.xy, e.z);
   v = vec3f(upright, v.z);
   let turned = turn(v.xz, e.w);
-  return p.centres[k].xyz + vec3f(turned.x, v.y, turned.y);
+  return p.centres[k].xyz + vec3f(turned.x * p.centres[k].w, v.y, turned.y);
 }
 `
 
@@ -480,7 +484,8 @@ fn seen_area(a: vec3f, b: vec3f, c: vec3f) -> f32 {
   }
   /* every layer a fraction of a pixel aside, so their edges do not line up */
   let aside = (fract(f32(g) * vec2f(0.7548777, 0.5698403)) - 0.5) * 2.0 / p.screen.xy;
-  o.position = vec4f(a.x * 2.0 * p.screen.y / p.screen.x + aside.x, a.y * 2.0 - 1.0 + aside.y, 0.0, 1.0);
+  let seen = (a.xy - p.camera.xy) * 2.0 * p.camera.z;
+  o.position = vec4f(seen.x * p.screen.y / p.screen.x + aside.x, seen.y + aside.y, 0.0, 1.0);
   return o;
 }`,
         fragment: `
@@ -587,7 +592,7 @@ fn older(q: vec2f, l: i32) -> f32 {
 
       /* Edges smoothed by less than a pixel, and the colours. */
       finish: {
-        uses: { light: 'image' },
+        uses: { light: 'image', whole: 'image' },
         vertex: COVER,
         fragment: `
 @fragment fn paint(@builtin(position) position: vec4f) -> @location(0) vec4f {
@@ -595,6 +600,19 @@ fn older(q: vec2f, l: i32) -> f32 {
   let f = vec2i(position.xy);
   let near = vec3f(p.step.w, 1.0 - 2.0 * p.step.w, p.step.w);
   var a = 0.0;
+  if (p.lens.z > 0.0) {
+    /* On the way to a closer look: what there is already, enlarged, and around it the
+       whole picture. The exact one follows when the camera rests. */
+    let res = vec2f(textureDimensions(light));
+    let q = (position.xy - 0.5 * res) * p.lens.z + 0.5 * res + p.lens.xy;
+    let inside = all(q >= vec2f(0.5)) && all(q <= res - 0.5);
+    let w = (position.xy - 0.5 * res) / p.camera.z + 0.5 * res + vec2f(p.camera.x, 0.5 - p.camera.y) * res.y;
+    let near = textureSampleLevel(light, linear, q / res, 0.0).x;
+    let far = textureSampleLevel(whole, linear, w / res, 0.0).x;
+    a = select(far, near, inside);
+    let ink = mix(p.thin.xyz, p.core.xyz, smoothstep(0.05, 0.7, a));
+    return vec4f(mix(p.water.xyz, ink, a), 1.0);
+  }
   for (var y = 0; y < 3; y++) { for (var x = 0; x < 3; x++) {
     a += near[x] * near[y] * textureLoad(light, clamp(f + vec2i(x - 1, y - 1), vec2i(0), last), 0).x;
   } }

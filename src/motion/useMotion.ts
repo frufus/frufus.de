@@ -1,6 +1,11 @@
 import { readonly, ref } from 'vue'
 
-import { readStoredMotion, resolveMotion, writeStoredMotion, type Motion } from './resolveMotion'
+import {
+  readStoredMotion,
+  resolveMotion,
+  writeStoredMotion,
+  type Motion,
+} from './resolveMotion'
 
 const systemPrefersReduced =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -30,6 +35,11 @@ systemPrefersReduced?.addEventListener('change', (event) => {
 })
 
 export const motion = readonly(current)
+
+/** Whether the reader decided it with the switch, rather than the system or a memory. */
+export function motionChosen(): boolean {
+  return chosenThisVisit !== null
+}
 
 export function toggleMotion(): void {
   chosenThisVisit = current.value === 'on' ? 'off' : 'on'

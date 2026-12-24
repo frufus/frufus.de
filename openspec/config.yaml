@@ -41,6 +41,8 @@ context: |
     not apply. In those states the content renders in the ordinary `--fds-*`
     ink tokens on the water, where the contrast floors hold as measured values.
     This is the one place the page owes a number rather than a judgement.
+    The one exception is ink the reader has stopped with the switch: they chose the
+    moment, and one press lets it flow on.
   - THE BACKGROUND IS DECORATION AND MUST BEHAVE LIKE IT. Without WebGL, and
     under `prefers-reduced-motion`, the page is complete and legible; what
     remains is a still image in the same token colours, never an empty surface

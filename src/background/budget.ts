@@ -60,6 +60,11 @@ export const PACES: readonly Pace[] = [
 /** The pace a coarse level starts at, and any level that had to be stepped down to. */
 const MODEST_PACE = 4
 
+/** For ink that is held still: every drop, as fine as the level goes. Nothing hurries. */
+export function finestEffort(level: number): Effort {
+  return { turns: 4, between: LEVELS[level].between, rich: PACES[0].rich }
+}
+
 export function effortOf(level: number, pace: number): Effort {
   const { turns, fewer, rich } = PACES[pace]
   return { turns, between: Math.max(1, LEVELS[level].between - fewer), rich }

@@ -1,7 +1,8 @@
 import { readonly, ref } from 'vue'
 
 /*
- * Whether the background is actually moving right now.
+ * Whether the simulation's own picture is on the screen: moving, or held where the
+ * reader stopped it.
  *
  * This is the switch the content layer reads to decide whether to blend, and it
  * is deliberately one flag rather than several: "no WebGL", "reduced motion",
@@ -17,6 +18,20 @@ export const backgroundRunning = readonly(running)
 
 export function setBackgroundRunning(value: boolean): void {
   running.value = value
+}
+
+/*
+ * How the reader looks at ink they have stopped: not at all, at the whole of it, or
+ * closer. Closer, the text steps aside (src/style.css), because it is the ink they want
+ * to see.
+ */
+export type Look = 'none' | 'whole' | 'close'
+const looking = ref<Look>('none')
+
+export const look = readonly(looking)
+
+export function setLook(value: Look): void {
+  looking.value = value
 }
 
 /*

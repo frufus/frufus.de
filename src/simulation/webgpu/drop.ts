@@ -2,7 +2,7 @@ import type { Drop } from '../tank'
 
 /** A new drop: up to three pieces, and how it pushes the water it lands in. */
 export interface DropShape {
-  /** Per piece: where it is, how it is stretched and turned, how uneven it is. */
+  /** Per piece: where it is and whether it is mirrored (1 or -1), how it is stretched and turned, how uneven it is. */
   centres: number[][]
   forms: number[][]
   uneven: number[][]
@@ -18,8 +18,11 @@ const UNEVEN = 0.13
 /**
  * One body, or two or three that fell together; long, round or flat; upright or
  * slanting. The same seed gives the same drop. It hangs just above y = 1.
+ *
+ * Mirrored, it is the same drop seen in a mirror standing upright through its middle:
+ * left is right, and what turned one way turns the other.
  */
-export function shapeDrop({ x, radius, speed, seed }: Drop): DropShape {
+export function shapeDrop({ x, radius, speed, seed }: Drop, mirrored = false): DropShape {
   let state = seed * 7919 + 13
   const random = () => {
     state = (state * 1103515245 + 12345) % 2147483648
@@ -29,6 +32,7 @@ export function shapeDrop({ x, radius, speed, seed }: Drop): DropShape {
   random()
   random()
 
+  const side = mirrored ? -1 : 1
   const count = random() < 0.5 ? 1 : random() < 0.65 ? 2 : 3
   const parts = Array.from({ length: count }, (_, k) => (k ? 0.18 + 0.5 * random() : 1))
   const total = parts.reduce((a, b) => a + b, 0)
@@ -50,10 +54,10 @@ export function shapeDrop({ x, radius, speed, seed }: Drop): DropShape {
     const angle = random() * 6.283
     const away = k ? radius * (0.7 + 0.7 * random()) : 0
     centres.push([
-      x + Math.cos(angle) * away,
+      x + side * Math.cos(angle) * away,
       k ? either() * radius * 0.8 : 0,
       Math.sin(angle) * away * 0.6,
-      0,
+      side,
     ])
     forms.push([extent, long, tilt, random() * 6.283])
     uneven.push([
@@ -74,7 +78,7 @@ export function shapeDrop({ x, radius, speed, seed }: Drop): DropShape {
     uneven,
     cut,
     volume: 4.18879 * radius ** 3 * 1.3,
-    velocity: [aside * fall, -fall, either() * 0.25 * fall],
-    spin: [either() * 3, either() * 4, either() * 3],
+    velocity: [side * aside * fall, -fall, either() * 0.25 * fall],
+    spin: [either() * 3, side * either() * 4, side * either() * 3],
   }
 }

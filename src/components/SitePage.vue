@@ -1,5 +1,5 @@
 <template>
-  <div class="site-content" :data-blending="String(backgroundRunning)">
+  <div class="site-content" :data-blending="String(backgroundRunning)" :data-look="look">
     <main class="site-column">
       <p class="site-eyebrow">
         <span>{{ t('site.domain') }}</span>
@@ -81,7 +81,7 @@ import { useI18n } from 'vue-i18n'
 import AppearanceSwitch from '@/components/AppearanceSwitch.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import MotionSwitch from '@/components/MotionSwitch.vue'
-import { backgroundRunning } from '@/background/state'
+import { backgroundRunning, look } from '@/background/state'
 import { contact, destinationOf, source } from '@/content'
 
 const { t } = useI18n()
