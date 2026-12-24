@@ -163,7 +163,7 @@ fn body(k: i32, a: f32, c: f32, depth: f32) -> vec3f {
   let upright = turn(v.xy, e.z);
   v = vec3f(upright, v.z);
   let turned = turn(v.xz, e.w);
-  return p.centres[k].xyz + vec3f(turned.x, v.y, turned.y);
+  return p.centres[k].xyz + vec3f(turned.x * p.centres[k].w, v.y, turned.y);
 }
 `
 

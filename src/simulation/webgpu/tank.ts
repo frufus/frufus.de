@@ -85,6 +85,10 @@ export interface Band {
 /** A tank in which the ink can be asked to make way. */
 export interface PartingTank extends Tank {
   part(band: Band | null): void
+  /** Lets two mirror images fall side by side, `apart` from each other. */
+  twins(drop: Drop, apart: number): void
+  /** How many more drops have room without taking the place of one still visible. */
+  room(): number
 }
 
 /** The features that make a difference, if the device has them. */
@@ -558,8 +562,8 @@ export async function createTank(
       cut,
     })
 
-    function drop(what: Drop) {
-      const shape = shapeDrop(what)
+    function drop(what: Drop, mirrored = false) {
+      const shape = shapeDrop(what, mirrored)
       const at = params({
         ...shapeParams(shape),
         step: [0, (what.seed % 65521) * 65537],
@@ -581,6 +585,13 @@ export async function createTank(
       }
       nextSlot = (nextSlot + 1) % SLOTS
     }
+
+    function twins(what: Drop, apart: number) {
+      drop({ ...what, x: what.x - apart / 2 })
+      drop({ ...what, x: what.x + apart / 2 }, true)
+    }
+
+    const room = () => slots.filter((slot) => remains(slot.age) <= 0).length
 
     /* --- moving ---------------------------------------------------------- */
 
@@ -824,12 +835,15 @@ export async function createTank(
       if (all || live.length <= turns) {
         chosen.push(...live)
       } else {
-        const quick = slots[live[0]].age < QUICK
-        const waiting = live
-          .slice(quick ? 1 : 0)
+        /* Twins are new at the same time and share the precedence. */
+        const quick = live
+          .filter((i) => slots[i].age < QUICK)
           .sort((a, b) => slots[a].seen - slots[b].seen)
         round++
-        if (quick && (turns > 1 || round % 2)) chosen.push(live[0])
+        if (quick.length && (turns > 1 || round % 2)) chosen.push(quick[0])
+        const waiting = live
+          .filter((i) => !chosen.includes(i) && (quick.length !== 1 || i !== quick[0]))
+          .sort((a, b) => slots[a].seen - slots[b].seen)
         chosen.push(...waiting.slice(0, turns - chosen.length))
       }
       for (const i of live) if (slots[i].seen === 0 && !chosen.includes(i)) chosen.push(i)
@@ -920,6 +934,6 @@ export async function createTank(
 
     const empty = () => slots.every((slot) => remains(slot.age) <= 0)
 
-    return { drop, step, draw, part, empty, free }
+    return { drop, twins, room, step, draw, part, empty, free }
   }
 }

@@ -50,6 +50,8 @@ import type { TankColours } from '@/simulation/tank'
 
 /* The water in slow motion, like macro footage of the real thing. */
 const SLOW = 0.32
+/* How often a drop comes as twins: rarely enough to be a find. */
+const TWINS = 0.12
 /* The longest step the ink takes at once, in seconds. */
 const LONGEST_STEP = 0.04
 
@@ -247,15 +249,33 @@ async function start() {
   let pending = 0
 
   function pour() {
+    const room = tank!.room?.() ?? 1
+    /* Only after twins can a drop be due while all of them are still to be seen. */
+    if (room === 0) return
     const side = Math.random() < 0.5 ? -1 : 1
     const x = 0.12 + Math.random() * 0.6 - side * 0.08
-    tank!.drop({
+    const drop = {
       x: (x - 0.5) * aspect,
       radius: (aspect < 0.8 ? 0.054 : 0.066) + Math.random() * 0.01,
       speed: 0.85,
       seed: Math.floor(Math.random() * 1e6),
-    })
+    }
     nextDrop = clock + 9 + Math.random() * 7
+    if (tank!.twins && room >= 3 && Math.random() < TWINS) {
+      /* Both in sight, and together not much more ink than one drop. */
+      const reach = Math.max(0, aspect / 2 - 0.17)
+      tank!.twins(
+        {
+          ...drop,
+          x: Math.max(-reach, Math.min(reach, drop.x)),
+          radius: drop.radius * 0.82,
+        },
+        0.19,
+      )
+      nextDrop += 5
+    } else {
+      tank!.drop(drop)
+    }
   }
 
   function render(now: number) {
