@@ -83,6 +83,9 @@ for (const appearance of appearances) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
     await page.getByRole('button', { name: /bewegung|motion/i }).click()
+    /* The next visit remembers the pause and shows the still ground, which is the
+       state that owes the contrast floors. */
+    await page.reload()
     await expect(page.locator('canvas')).toHaveCount(0)
     await expect(page.locator('.site-still')).toBeVisible()
 

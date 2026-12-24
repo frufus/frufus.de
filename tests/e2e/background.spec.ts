@@ -191,22 +191,38 @@ test.describe('without WebGL', () => {
 const motionName = /bewegung|motion/i
 
 test.describe('the motion switch', () => {
-  test('pausing stops the frames and leaves the still ground', async ({ page }) => {
+  test('pausing holds the ink where it is', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
     await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
       timeout: 15_000,
     })
 
+    /* Let a drop come in: water without ink is not worth holding. */
+    await page.waitForTimeout(3000)
     await page.getByRole('button', { name: motionName }).click()
-
-    await expect(page.locator('canvas')).toHaveCount(0)
-    await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
-    await expect(page.locator('.site-still')).toBeVisible()
     await expect(page.getByRole('button', { name: /bewegung starten|play motion/i })).toBeVisible()
+
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true')
+    await expect(page.locator('.site-still')).toHaveCount(0)
+
+    /* A few pictures to bring all of the ink to one moment, then none at all. */
+    await page.waitForTimeout(4000)
+    const frames = await page.evaluate(async () => {
+      let asked = 0
+      const original = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (callback) => {
+        asked += 1
+        return original(callback)
+      }
+      await new Promise((done) => setTimeout(done, 1000))
+      return asked
+    })
+    expect(frames).toBe(0)
   })
 
-  test('starting again restarts the simulation', async ({ page }) => {
+  test('starting again goes on in the same water', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
     const button = page.getByRole('button', { name: motionName })
@@ -214,14 +230,14 @@ test.describe('the motion switch', () => {
       timeout: 15_000,
     })
 
+    await page.waitForTimeout(3000)
+    const canvas = await page.locator('canvas').elementHandle()
     await button.click()
-    await expect(page.locator('canvas')).toHaveCount(0)
     await button.click()
 
-    await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
-    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true', {
-      timeout: 15_000,
-    })
+    /* The same canvas, never taken away: a new one would mean new water. */
+    expect(await canvas?.evaluate((element) => element.isConnected)).toBe(true)
+    await expect(page.locator(content)).toHaveAttribute('data-blending', 'true')
   })
 
   test('a pause survives a reload on a system that allows motion', async ({ page }) => {
@@ -309,16 +325,15 @@ test.describe('the motion switch', () => {
     })
 
     await page.getByRole('button', { name: motionName }).click()
-
-    await expect(page.locator('canvas')).toHaveCount(0)
-    await expect(page.locator(content)).toHaveAttribute('data-blending', 'false')
+    const paused = page.getByRole('button', { name: /bewegung starten|play motion/i })
+    await expect(paused).toBeVisible()
 
     /* Nothing could be stored, and the system now asks for motion again: the
        pause pressed on this visit still holds. */
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.waitForTimeout(500)
-    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(paused).toBeVisible()
     expect(problems).toEqual([])
   })
 })

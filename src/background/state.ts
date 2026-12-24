@@ -1,7 +1,8 @@
 import { readonly, ref } from 'vue'
 
 /*
- * Whether the background is actually moving right now.
+ * Whether the simulation's own picture is on the screen: moving, or held where the
+ * reader stopped it.
  *
  * This is the switch the content layer reads to decide whether to blend, and it
  * is deliberately one flag rather than several: "no WebGL", "reduced motion",

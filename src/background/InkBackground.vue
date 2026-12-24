@@ -18,6 +18,7 @@ import {
   chooseLevel,
   createGovernor,
   effortOf,
+  finestEffort,
   LEVELS,
   PACES,
   pictureSize,
@@ -32,9 +33,9 @@ import {
   setBackgroundLost,
   setBackgroundRunning,
 } from '@/background/state'
-import { motion } from '@/motion/useMotion'
+import { motion, motionChosen } from '@/motion/useMotion'
 import { openEngine, type AnyTank, type Engine } from '@/simulation/engine'
-import type { TankColours } from '@/simulation/tank'
+import type { Effort, TankColours } from '@/simulation/tank'
 
 /*
  * Ink dropped into water. The tank is a simulation of the real thing, on WebGPU
@@ -61,9 +62,20 @@ const attempt = ref(0)
 let colours: TankColours | null = null
 let stop: (() => void) | null = null
 
+/** What the running simulation lets others do with its time. */
+interface Hold {
+  /** Stops it where it is; false when there is nothing worth keeping. */
+  hold(): boolean
+  /** Draws the held picture again, for a new size or new colours. */
+  redraw(): void
+  resume(): void
+}
+let running: Hold | null = null
+
 function teardown() {
   stop?.()
   stop = null
+  running = null
   mounted.value = false
   setBackgroundRunning(false)
 }
@@ -94,10 +106,13 @@ function fail(engine: Engine | null) {
 }
 
 /*
- * Motion off — by the system's reduced-motion setting or by the switch — is not
- * "slower". It is no frames at all: the loop is cancelled, the context released
- * and the still ground is what remains. Turning it on starts from empty water,
- * exactly like a first visit.
+ * Motion off is not "slower", it is no frames at all. Who asked for it decides what
+ * remains.
+ *
+ * The reader's own press stops time: the ink stays as it is, and goes on from there.
+ * The system's reduced-motion setting, or a pause remembered from an earlier visit,
+ * leaves the still ground: nobody chose that moment, and ink that happened to stand in
+ * the text would stand there for good.
  */
 let alive = false
 
@@ -126,15 +141,21 @@ watch(
   motion,
   (value) => {
     if (!alive) return
-    if (value === 'off') teardown()
-    else begin()
+    if (value === 'on') {
+      if (running && mounted.value) running.resume()
+      else begin()
+    } else if (!motionChosen() || !running?.hold()) {
+      teardown()
+    }
   },
   { flush: 'sync' },
 )
 
 /* The next picture is drawn in the new colours, ink already in the water too. */
 watch(appearance, () => {
-  if (stop) colours = readInkColours(document.documentElement) ?? colours
+  if (!stop) return
+  colours = readInkColours(document.documentElement) ?? colours
+  running?.redraw()
 })
 
 /** Times water and ink on the smallest tank. */
@@ -258,6 +279,18 @@ async function start() {
     nextDrop = clock + 9 + Math.random() * 7
   }
 
+  /** Draws the ink as it is. False when the canvas cannot have its size. */
+  function paint(effort: Effort): boolean {
+    const { innerWidth, innerHeight, devicePixelRatio } = window
+    const [w, h] = pictureSize(governor.level, innerWidth, innerHeight, devicePixelRatio)
+    if (element!.width !== w) element!.width = w
+    if (element!.height !== h) element!.height = h
+    if (!engine!.fits(w, h)) return false
+    tank!.draw(w, h, colours!, effort)
+    engine!.sent()
+    return true
+  }
+
   function render(now: number) {
     const passed = now - last
     last = now
@@ -299,12 +332,7 @@ async function start() {
     tank.part?.(band(element!, aspect))
     tank.step(delta * SLOW)
 
-    const [w, h] = pictureSize(governor.level, width, height, window.devicePixelRatio)
-    if (element!.width !== w) element!.width = w
-    if (element!.height !== h) element!.height = h
-    if (!engine!.fits(w, h)) return failed()
-    tank.draw(w, h, colours!, effortOf(governor.level, governor.pace))
-    engine!.sent()
+    if (!paint(effortOf(governor.level, governor.pace))) return failed()
 
     /* Announced only once the first frame is actually on screen. Until then the
        page is in its still state, which is a correct page. */
@@ -320,10 +348,51 @@ async function start() {
     if (!signal.aborted) frame = requestAnimationFrame(loop)
   }
 
+  /* Held still. A settled drop is drawn in thirds, so three pictures bring all of it
+     to the same moment, and there is time to draw it as finely as the level goes. */
+  let held = false
+  let owing = 0
+
+  function settle() {
+    if (signal.aborted || !tank || !window.innerWidth || !window.innerHeight) return
+    try {
+      if (!engine!.busy()) {
+        if (!paint(finestEffort(governor.level))) return failed()
+        owing -= 1
+      }
+    } catch {
+      return failed()
+    }
+    if (owing > 0) frame = requestAnimationFrame(settle)
+  }
+
+  function redraw() {
+    if (!held || document.hidden) return
+    cancelAnimationFrame(frame)
+    owing = 3
+    frame = requestAnimationFrame(settle)
+  }
+
+  window.addEventListener('resize', redraw, { signal })
+  running = {
+    hold() {
+      if (!tank || tank.empty()) return false
+      held = true
+      redraw()
+      return true
+    },
+    redraw,
+    resume() {
+      held = false
+      onVisibility()
+    },
+  }
+
   /* Time in a hidden tab counts neither for the drops nor for the budget. */
   function onVisibility() {
     cancelAnimationFrame(frame)
     if (document.hidden) return
+    if (held) return redraw()
     last = drawn = performance.now()
     frame = requestAnimationFrame(loop)
   }
