@@ -417,6 +417,7 @@ async function start() {
     const ratio = () => window.innerWidth / window.innerHeight
     watchLens(
       stage,
+      element!,
       until,
       ratio,
       () => goal,

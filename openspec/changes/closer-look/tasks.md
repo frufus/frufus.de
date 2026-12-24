@@ -6,4 +6,7 @@
 - [x] 1.3 Gestures on the page, the text stepping aside, colours, resuming.
       **Verified by:** the built page on WebGPU: pause, wheel, drag, other appearance,
       `Esc`, wheel, play.
-- [ ] 1.4 Judged on a desktop and a phone, two fingers included.
+- [x] 1.4 Two fingers, double tap and dragging on a touch screen.
+      **Verified by:** simulated touches on the built page, on a page that fits and on one
+      that scrolls.
+- [ ] 1.5 Judged on a desktop and a phone, two fingers included.
