@@ -145,6 +145,8 @@ body {
   mix-blend-mode: difference;
 
   --site-text-name: var(--site-blend-name);
+  --site-selection: var(--site-blend-name);
+  --site-selection-text: oklch(0 0 0);
   --site-text-sentence: var(--site-blend-sentence);
   --site-text-label: var(--site-blend-label);
   --site-text-action: var(--site-blend-name);
@@ -155,10 +157,21 @@ body {
   mix-blend-mode: normal;
 
   --site-text-name: var(--fds-ink);
+  --site-selection: var(--fds-ink);
+  --site-selection-text: var(--fds-canvas);
   --site-text-sentence: var(--fds-ink-muted);
   --site-text-label: var(--fds-ink-muted);
   --site-text-action: var(--fds-ink);
   --site-rule: var(--fds-border);
+}
+
+/*
+ * Selected text is the page turned over: ink as the ground, water as the letters.
+ * While the layer blends, black is what leaves the water showing through.
+ */
+.site-content ::selection {
+  background: var(--site-selection);
+  color: var(--site-selection-text);
 }
 
 /* ------------------------------------------------------------------------- *
@@ -238,6 +251,11 @@ body {
 }
 
 .site-links {
+  /* One grid for all rows, so the destinations share an edge whatever the labels
+     are called in either language. */
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: var(--fds-space-4);
   width: 100%;
   margin: var(--fds-space-4) 0 0;
   padding: 0;
@@ -245,30 +263,96 @@ body {
   border-top: 1px solid var(--site-rule);
 }
 
+.site-links > li,
+.site-link,
+.site-link-text {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.site-links > li,
 .site-link {
-  display: flex;
+  grid-column: 1 / -1;
+}
+
+.site-link {
   align-items: center;
-  justify-content: space-between;
-  gap: var(--fds-space-4);
   /* A row that holds something you press is 52px, and the target is never
      bought back from the reader's comfort. */
   min-height: var(--fds-row-interactive);
   border-bottom: 1px solid var(--site-rule);
+  position: relative;
   color: var(--site-text-action);
   text-decoration: none;
 }
 
 .site-link > svg {
-  flex: none;
+  grid-column: 3;
+  transition: transform 140ms ease-out;
+}
+
+/* The row answers: a little ink rises from the middle of its line. It is pale where
+   the letters stand, and gone before the row ends. */
+@property --site-rise {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.site-link {
+  --site-rise: 0;
+  transition: --site-rise 400ms ease-out;
+}
+
+.site-link::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--site-selection);
+  opacity: calc(var(--site-rise) * 0.3);
+  pointer-events: none;
+  mask-image:
+    radial-gradient(
+      ellipse 480px calc(40px * var(--site-rise)) at 50% 100%,
+      #000,
+      rgb(0 0 0 / 0.62) 22%,
+      rgb(0 0 0 / 0.34) 45%,
+      rgb(0 0 0 / 0.12) 72%,
+      transparent
+    ),
+    linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+
+.site-link:hover,
+.site-link:focus-visible,
+.site-link:active {
+  --site-rise: 1;
+}
+
+.site-link:hover .site-link-destination,
+.site-link:focus-visible .site-link-destination {
+  color: var(--site-text-action);
+}
+
+.site-link:hover > svg,
+.site-link:focus-visible > svg {
+  transform: translate(2px, -2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-link,
+  .site-link * {
+    transition: none;
+  }
 }
 
 /* Label and destination share a baseline, as in the Main artboard's hover row;
    here the destination is always shown, because a phone has no hover. */
 .site-link-text {
-  display: flex;
+  grid-column: 1 / 3;
   align-items: baseline;
-  gap: var(--fds-space-3);
-  min-width: 0;
 }
 
 .site-link-destination {
@@ -281,19 +365,14 @@ body {
   color: var(--site-text-label);
   white-space: nowrap;
   text-overflow: ellipsis;
+  transition: color 240ms ease-out;
 }
 
 .site-link-label {
-  flex: none;
   font-size: var(--fds-text-base);
   line-height: var(--fds-leading-base);
   font-weight: var(--fds-weight-action);
   letter-spacing: var(--fds-tracking-action);
-}
-
-.site-link:hover .site-link-label {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .site-footer {
@@ -389,4 +468,3 @@ body {
   outline: var(--fds-focus-width) solid var(--fds-focus);
   outline-offset: var(--fds-focus-offset);
 }
-
