@@ -83,6 +83,8 @@ export const PARAMS = {
   core: 1,
   scale: 3,
   gap: 3,
+  /** Where clear water streams in: middle x and y, half width and half height. */
+  spring: 1,
 } as const
 
 const WHOLE_NUMBERS = new Set(['batch', 'which', 'counts'])
@@ -283,7 +285,13 @@ fn through(c: vec3i, e: vec3i, axis: i32) -> f32 {
 fn divergence(c: vec3i) -> f32 {
   var s = 0.0;
   for (var i = 0; i < 3; i++) { s += through(c, AXES[i], i) - through(c, -AXES[i], i); }
-  return 0.5 * s * CELL.x;
+  return 0.5 * s * CELL.x - CELL.x * CELL.x * p.step.y * (inflow(place(c)) - p.step.z);
+}
+/* Clear water that streams in along a band, at every depth: it parts the ink. What
+   comes in leaves evenly everywhere (step.z), because the tank is closed. */
+fn inflow(x: vec3f) -> f32 {
+  let d = (x.xy - p.spring.xy) / p.spring.zw;
+  return exp(-d.y * d.y) * smoothstep(1.15, 0.9, abs(d.x));
 }`,
           'PACKED',
         ),

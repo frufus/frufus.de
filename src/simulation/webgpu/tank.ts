@@ -51,6 +51,8 @@ const STIR = 0.006
 
 /* Water moves smoothly and needs fewer steps than the ink in it. */
 const WATER_STEP = 0.0095
+/* How fast clear water streams in where the ink is to make way, per second. */
+const SPRING = 26
 /* Longest step for carrying ink at once, in seconds. */
 const INK_STEP = 0.016
 /* A drop that is not drawn for this long is carried on all the same: the water it
@@ -71,6 +73,19 @@ const FADING_BETWEEN = 3
 const BLOCK = 512
 const BLOCKS = 128
 const VEC4 = 16
+
+/** A band across the tank: its middle, and half its width and height. */
+export interface Band {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** A tank in which the ink can be asked to make way. */
+export interface PartingTank extends Tank {
+  part(band: Band | null): void
+}
 
 /** The features that make a difference, if the device has them. */
 export const WANTED: readonly GPUFeatureName[] = [
@@ -165,7 +180,7 @@ export async function createTank(
   target: () => GPUTextureView,
   aspect: number,
   detail: TankDetail,
-): Promise<Tank> {
+): Promise<PartingTank> {
   const owned: { destroy(): void }[] = []
   const free = () => {
     for (const thing of owned.splice(0)) thing.destroy()
@@ -173,7 +188,7 @@ export async function createTank(
 
   device.pushErrorScope('out-of-memory')
   device.pushErrorScope('validation')
-  let made: Tank | null = null
+  let made: PartingTank | null = null
   let failure: unknown = null
   try {
     made = await build()
@@ -186,7 +201,7 @@ export async function createTank(
   free()
   throw new Error('no WebGPU tank', { cause: failure ?? invalid ?? exhausted })
 
-  async function build(): Promise<Tank> {
+  async function build(): Promise<PartingTank> {
     /* --- what there is --------------------------------------------------- */
 
     const { around, along, layers, shares } = detail
@@ -524,6 +539,9 @@ export async function createTank(
     let nextSlot = 0
     let clock = 0
     let owed = 0
+    let spring: Band | null = null
+    /* Seconds since it began. */
+    let sprung = 0
     let stirred = true
     let redraws = 0
     let round = 0
@@ -606,10 +624,18 @@ export async function createTank(
       }
 
       weigh((slot) => remains(slot.age))
+      /* Strong at first, to make room at once; then just enough to keep it. */
+      const inflow = spring ? SPRING * (0.12 + 0.88 * Math.exp(-sprung / 0.14)) : 0
+      sprung += dt
+      const band = spring ?? { x: 0, y: 0, width: 1, height: 1 }
+      /* The band's own volume, as a share of the tank: sqrt(pi) for the Gauss across it. */
+      const share =
+        (2 * 1.03 * band.width * Math.sqrt(Math.PI) * band.height) / (size[0] * size[1])
       const at = params({
-        step: [dt],
+        step: [dt, inflow, share],
         velocity: [0, 0, 0, VISCOSITY],
         spin: [0, 0, 0, GRAVITY],
+        spring: [band.x, band.y, band.width, band.height],
       })
       computing((run) => {
         run(P.force, at, { flow: next, weight, out: forth }, ...overCells)
@@ -886,8 +912,14 @@ export async function createTank(
       submit()
     }
 
+    /** Sets where clear water streams in, or stops it. */
+    function part(band: Band | null) {
+      if (band && !spring) sprung = 0
+      spring = band
+    }
+
     const empty = () => slots.every((slot) => remains(slot.age) <= 0)
 
-    return { drop, step, draw, empty, free }
+    return { drop, step, draw, part, empty, free }
   }
 }

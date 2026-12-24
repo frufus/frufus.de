@@ -6,11 +6,15 @@
  * loaded only when it is used.
  */
 import type { Tank, TankDetail } from './tank'
+import type { PartingTank } from './webgpu/tank'
+
+/** A tank from either engine; only the one on WebGPU can part the ink. */
+export type AnyTank = Tank & Partial<PartingTank>
 
 export interface Engine {
   readonly name: 'webgpu' | 'webgl'
   /** Rejects where the device cannot hold such a tank. */
-  create(aspect: number, detail: TankDetail): Promise<Tank>
+  create(aspect: number, detail: TankDetail): Promise<AnyTank>
   /** Milliseconds the graphics card takes for this work. */
   measure(work: () => void): Promise<number>
   /** Pictures go to the canvas from now on; until then nobody sees them. */
