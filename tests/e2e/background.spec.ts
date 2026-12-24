@@ -397,11 +397,20 @@ test.describe('the focus ring while the text blends', () => {
       timeout: 15_000,
     })
 
-    const link = page.locator('.site-link').first()
-    await page.keyboard.press('Tab')
-    await expect(link).toBeFocused()
-
     const ring = page.locator('.site-focus-ring')
+
+    /* The word in the sentence comes first, then the rows; both get the drawn ring. */
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.site-sentence-link')).toBeFocused()
+    await expect(ring).toBeVisible()
+    expect(
+      await page
+        .locator('.site-sentence-link')
+        .evaluate((element) => getComputedStyle(element).outlineStyle),
+    ).toBe('none')
+
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.site-link').first()).toBeFocused()
     await expect(ring).toBeVisible()
 
     const [ringColour, focusColour, ownOutline] = await page.evaluate(() => {
