@@ -281,9 +281,9 @@ body {
      bought back from the reader's comfort. */
   min-height: var(--fds-row-interactive);
   border-bottom: 1px solid var(--site-rule);
+  position: relative;
   color: var(--site-text-action);
   text-decoration: none;
-  transition: border-color 140ms ease-out;
 }
 
 .site-link > svg {
@@ -291,10 +291,49 @@ body {
   transition: transform 140ms ease-out;
 }
 
-/* The row answers: its line takes the full ink, and the arrow sets off. */
+/* The row answers: a little ink rises from the middle of its line. It is pale where
+   the letters stand, and gone before the row ends. */
+@property --site-rise {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.site-link {
+  --site-rise: 0;
+  transition: --site-rise 400ms ease-out;
+}
+
+.site-link::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--site-selection);
+  opacity: calc(var(--site-rise) * 0.3);
+  pointer-events: none;
+  mask-image:
+    radial-gradient(
+      ellipse 480px calc(40px * var(--site-rise)) at 50% 100%,
+      #000,
+      rgb(0 0 0 / 0.62) 22%,
+      rgb(0 0 0 / 0.34) 45%,
+      rgb(0 0 0 / 0.12) 72%,
+      transparent
+    ),
+    linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+
 .site-link:hover,
-.site-link:focus-visible {
-  border-color: var(--site-text-action);
+.site-link:focus-visible,
+.site-link:active {
+  --site-rise: 1;
+}
+
+.site-link:hover .site-link-destination,
+.site-link:focus-visible .site-link-destination {
+  color: var(--site-text-action);
 }
 
 .site-link:hover > svg,
@@ -304,7 +343,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .site-link,
-  .site-link > svg {
+  .site-link * {
     transition: none;
   }
 }
@@ -326,6 +365,7 @@ body {
   color: var(--site-text-label);
   white-space: nowrap;
   text-overflow: ellipsis;
+  transition: color 240ms ease-out;
 }
 
 .site-link-label {
@@ -428,4 +468,3 @@ body {
   outline: var(--fds-focus-width) solid var(--fds-focus);
   outline-offset: var(--fds-focus-offset);
 }
-
