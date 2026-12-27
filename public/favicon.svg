@@ -1,57 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="32" height="32">
   <!--
-    An f crossing the waterline, inverting as it does: dark on water above,
-    light on ink below.
+    A drop of ink with two eyes, in 16 by 16 pixels: the page's ink at the size
+    of a browser tab.
 
-    The earlier note in this project rejected a letterform on the grounds that
-    an "f" at 16 pixels is four legible pixels of stroke. That was a prediction,
-    and rendering it disproved it — at this weight the letter holds. What the
-    prediction got right was the weight: at the stroke width of the site's own
-    display step it would have been a smudge, so the mark carries a much heavier
-    one than the page's typography ever does.
-
-    The waterline sits below the crossbar, so the whole busy half of the letter
-    stays intact above it and only the stem crosses. Putting the line on the
-    crossbar was tried and read as a hook rather than an f.
+    This is the mark that stands still. With the page's script the drop falls,
+    looks around and dissolves (src/mark/); this picture is what it looks like
+    in between, and what stays for whoever has no script, asked for less motion
+    or paused the ink. tests/unit/favicon.test.ts holds the two together, so
+    change src/mark/drop.ts and transcribe, not this file alone.
 
     Colours are the design system's, transcribed rather than referenced: a
     favicon is fetched on its own, with no stylesheet and no custom properties
     to resolve. The canvas and ink tokens, per appearance, checked against the
-    package by tests/unit/favicon.test.ts.
+    package by the same test.
 
     Those two are named here without their leading dashes on purpose. XML
-    forbids a double hyphen inside a comment, and writing them properly made
-    this file unparseable — the browser drew nothing at all, and every test
-    still passed, because they all read the file as text.
+    forbids a double hyphen inside a comment, and writing them properly once
+    made this file unparseable: the browser drew nothing at all.
   -->
   <style>
     .water { fill: oklch(0.985 0.005 214); }
     .ink { fill: oklch(0.228 0.018 214); }
-    .waterstroke { stroke: oklch(0.985 0.005 214); fill: none; }
-    .inkstroke { stroke: oklch(0.228 0.018 214); fill: none; }
     @media (prefers-color-scheme: dark) {
       .water { fill: oklch(0.132 0.013 214); }
       .ink { fill: oklch(0.966 0.007 214); }
-      .waterstroke { stroke: oklch(0.132 0.013 214); }
-      .inkstroke { stroke: oklch(0.966 0.007 214); }
     }
   </style>
 
-  <rect class="water" width="32" height="32"/>
-  <rect class="ink" y="18" width="32" height="14"/>
-
-  <clipPath id="air"><rect x="0" y="0" width="32" height="18"/></clipPath>
-  <clipPath id="sea"><rect x="0" y="18" width="32" height="14"/></clipPath>
-
-  <g clip-path="url(#air)">
-    <path class="inkstroke" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"
-          d="M 21.8 5.4 C 17.2 4.2, 15.9 6.6, 15.9 10.2 L 15.9 27.4"/>
-    <path class="inkstroke" stroke-width="5.2" d="M 8.6 13.6 H 23.2"/>
-  </g>
-
-  <g clip-path="url(#sea)">
-    <path class="waterstroke" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"
-          d="M 21.8 5.4 C 17.2 4.2, 15.9 6.6, 15.9 10.2 L 15.9 27.4"/>
-    <path class="waterstroke" stroke-width="5.2" d="M 8.6 13.6 H 23.2"/>
+  <rect class="water" width="16" height="16" rx="3.5"/>
+  <g shape-rendering="crispEdges">
+    <path class="ink" d="M7 1h2v1h-2zM6 2h4v1h-4zM5 3h6v1h-6zM4 4h8v1h-8zM3 5h10v1h-10zM3 6h10v1h-10zM2 7h12v1h-12zM2 8h1v1h-1zM7 8h2v1h-2zM13 8h1v1h-1zM2 9h1v1h-1zM5 9h4v1h-4zM11 9h3v1h-3zM2 10h1v1h-1zM5 10h4v1h-4zM11 10h3v1h-3zM2 11h1v1h-1zM7 11h2v1h-2zM13 11h1v1h-1zM3 12h10v1h-10zM4 13h8v1h-8zM5 14h6v1h-6z"/>
+    <path class="ink" opacity="0.66" d="M2 6h1v1h-1zM13 6h1v1h-1z"/>
   </g>
 </svg>
