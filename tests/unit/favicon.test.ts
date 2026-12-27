@@ -3,6 +3,8 @@ import { createRequire } from 'node:module'
 
 import { describe, expect, it } from 'vitest'
 
+import { SIZE, stillMark, type Tone } from '@/mark/drop'
+
 const require = createRequire(import.meta.url)
 
 const svg = readFileSync('public/favicon.svg', 'utf8')
@@ -113,47 +115,22 @@ describe('the mark stands on its own', () => {
   })
 })
 
-describe('the letter crosses the waterline', () => {
-  const line = Number(/<rect class="ink" y="(\d+(?:\.\d+)?)"/.exec(svg)?.[1])
-  const strokes = [...svg.matchAll(/<path class="(ink|water)stroke"[^>]*stroke-width="([\d.]+)"[^>]*d="([^"]+)"/g)]
+describe('the mark is the drop that lives in the tab, held still', () => {
+  /** The pixels of the paths, read back as the tones they were drawn from. */
+  const drawn = new Array<Tone>(SIZE * SIZE).fill(0)
+  const toneOf: Record<string, Tone> = { '1': 3, '0.66': 2, '0.33': 1 }
 
-  it('draws the same letter twice, once in each half', () => {
-    const above = strokes.filter(([, colour]) => colour === 'ink').map(([, , , d]) => d)
-    const below = strokes.filter(([, colour]) => colour === 'water').map(([, , , d]) => d)
+  for (const [, opacity = '1', d] of svg.matchAll(
+    /<path class="ink"(?: opacity="([\d.]+)")? d="([^"]+)"/g,
+  )) {
+    for (const [, x, y, width] of d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)) {
+      drawn.fill(toneOf[opacity], +y * SIZE + +x, +y * SIZE + +x + +width)
+    }
+  }
 
-    expect(above.length).toBeGreaterThan(0)
-    expect(below).toEqual(above)
-  })
-
-  it('reaches from above the line to below it', () => {
-    /* The stem has to cross, or the inversion has nothing to happen to. */
-    const ys = strokes.flatMap(([, , , d]) =>
-      [...d.matchAll(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g)].map((m) => Number(m[2])),
-    )
-
-    expect(Math.min(...ys), 'nothing rises above the waterline').toBeLessThan(line)
-    expect(Math.max(...ys), 'nothing reaches below the waterline').toBeGreaterThan(line)
-  })
-
-  it('carries far more weight than the page\'s own type', () => {
-    /*
-     * The weight is the whole reason the letter survives 16 px, and it is the
-     * one thing about this mark that is easy to "tidy up" later into something
-     * that looks right at 64 and is a smudge in a tab.
-     */
-    const widths = strokes.map(([, , width]) => Number(width))
-
-    for (const width of widths) expect(width).toBeGreaterThanOrEqual(5)
-  })
-
-  it('keeps the whole busy half of the letter above the line', () => {
-    /* Putting the waterline on the crossbar was tried: the letter read as a
-       hook. The crossbar belongs entirely in the air. */
-    const crossbar = strokes.find(([, , , d]) => d.includes('H'))
-    expect(crossbar, 'no crossbar').toBeDefined()
-
-    const y = Number(/M\s*[\d.]+\s+([\d.]+)/.exec(crossbar![3])?.[1])
-    expect(y).toBeLessThan(line)
+  it('shows exactly the picture the script holds still', () => {
+    /* Otherwise the mark would jump when the script takes over or lets go. */
+    expect(drawn).toEqual(stillMark())
   })
 })
 
